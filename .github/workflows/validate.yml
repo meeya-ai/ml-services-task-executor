@@ -76,7 +76,7 @@ jobs:
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
-      # Compute the "Details" string based on event type
+      # Build a details message and store it as a step output named "details".
       - name: Set Details Variable
         id: details
         shell: bash
@@ -87,10 +87,15 @@ jobs:
             if [ -z "$pr_body" ]; then
               pr_body="N/A"
             fi
-            # Use printf to preserve newlines
-            printf "details=PR: %s\nDesc: %s" "$pr_title" "$pr_body" >> $GITHUB_OUTPUT
+            echo "details<<EOF" >> $GITHUB_OUTPUT
+            echo "PR: ${pr_title}" >> $GITHUB_OUTPUT
+            echo "Desc: ${pr_body}" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
           else
-            printf "details=Branch: %s\nCommit: %s" "${{ github.ref_name }}" "${{ github.event.head_commit.message }}" >> $GITHUB_OUTPUT
+            echo "details<<EOF" >> $GITHUB_OUTPUT
+            echo "Branch: ${{ github.ref_name }}" >> $GITHUB_OUTPUT
+            echo "Commit: ${{ github.event.head_commit.message }}" >> $GITHUB_OUTPUT
+            echo "EOF" >> $GITHUB_OUTPUT
           fi
 
       # Send Slack notification using the official Slack GitHub Action.
