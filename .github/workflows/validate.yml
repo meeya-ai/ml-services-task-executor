@@ -69,6 +69,77 @@ jobs:
       - name: Test with tox
         run: tox
 
+name: Test Build CI
+# Controls when the action will run.
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+    branches:
+      - develop
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        python-versions: ['3.12']
+        os: [ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    outputs:
+      package_version: ${{ steps.variables_step.outputs.package_version }}
+      package_name: ${{ steps.variables_step.outputs.package_name }}
+      repo_name: ${{ steps.variables_step.outputs.repo_name }}
+      repo_owner: ${{ steps.variables_step.outputs.repo_owner }}
+      build_number: ${{ steps.variables_step.outputs.build_number }}
+    steps:
+      # Checkout the repository
+      - uses: actions/checkout@v4
+
+      # Setup Python
+      - uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-versions }}
+
+      # Install dependencies including tox, poetry, black, flake8, and isort
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install tox tox-gh-actions poetry black flake8 isort
+
+      # Initialize Poetry
+      - name: Initialize Poetry
+        run: poetry install
+
+      # Declare variables (package version, name, repo details) for later use
+      - name: Declare variables for convenient use
+        id: variables_step
+        run: |
+          echo "repo_owner=${GITHUB_REPOSITORY%/*}" >> $GITHUB_OUTPUT
+          echo "repo_name=${GITHUB_REPOSITORY#*/}" >> $GITHUB_OUTPUT
+          echo "package_name=$(poetry version | awk '{print $1}')" >> $GITHUB_OUTPUT
+          echo "package_version=$(poetry version --short)" >> $GITHUB_OUTPUT
+          echo "build_number=$GITHUB_RUN_NUMBER" >> $GITHUB_OUTPUT
+        shell: bash
+
+      # Run Black to check code formatting
+      - name: Run Black
+        run: black --check .
+
+      # Run isort to check import order
+      - name: Run isort
+        run: isort --check-only .
+
+      # Run Flake8 for linting
+      - name: Run Flake8
+        run: flake8 .
+
+      # Run unit tests using tox
+      - name: Test with tox
+        run: tox
+
   notification:
     needs: test
     runs-on: ubuntu-latest
@@ -77,6 +148,8 @@ jobs:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       # Build a details message and store it as a step output named "details".
+      # Here we build a message (with newlines) and then use sed to replace literal
+      # newlines with "\n" so that the JSON payload is valid.
       - name: Set Details Variable
         id: details
         shell: bash
@@ -87,16 +160,13 @@ jobs:
             if [ -z "$pr_body" ]; then
               pr_body="N/A"
             fi
-            echo "details<<EOF" >> $GITHUB_OUTPUT
-            echo "PR: ${pr_title}" >> $GITHUB_OUTPUT
-            echo "Desc: ${pr_body}" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
+            details="PR: ${pr_title}\nDesc: ${pr_body}"
           else
-            echo "details<<EOF" >> $GITHUB_OUTPUT
-            echo "Branch: ${{ github.ref_name }}" >> $GITHUB_OUTPUT
-            echo "Commit: ${{ github.event.head_commit.message }}" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
+            details="Branch: ${{ github.ref_name }}\nCommit: ${{ github.event.head_commit.message }}"
           fi
+          # Replace all newline characters with "\n"
+          escaped_details=$(echo "$details" | sed ':a;N;$!ba;s/\n/\\n/g')
+          echo "details=$escaped_details" >> $GITHUB_OUTPUT
 
       # Send Slack notification using the official Slack GitHub Action.
       - name: Send Slack Notification
