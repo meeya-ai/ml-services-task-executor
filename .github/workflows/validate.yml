@@ -70,36 +70,48 @@ jobs:
       - name: Test with tox
         run: tox
 
-#      # Upload coverage information to Codecov
-#      - uses: codecov/codecov-action@v3
-#        with:
-#          fail_ci_if_error: true
-
   notification:
     needs: test
-    if: always()
     runs-on: ubuntu-latest
-    # Set the secret as an environment variable so that it can be used in conditions
+    if: always()  # Ensures this job runs regardless of test result.
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
-      # Get the overall workflow status
-      - uses: martialonline/workflow-status@v2
-        id: check
-
-      # Send a Slack notification when the build succeeds
-      - name: Send Slack notification on success
-        if: ${{ steps.check.outputs.status == 'success' && env.SLACK_WEBHOOK_URL != '' }}
-        uses: rtCamp/action-slack-notify@v2
+      - name: Send Slack Notification
+        uses: slackapi/slack-github-action@v1.23.0
+        with:
+          payload: |
+            {
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "${{ needs.test.result == 'success' && ':white_check_mark:' || ':x:' }} *${{ needs.test.result == 'success' && 'Build Success' || 'Build Failure' }}*"
+                  }
+                },
+                {
+                  "type": "section",
+                  "fields": [
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Committer:*\n${{ github.event_name == 'pull_request' && github.event.pull_request.user.login || github.event.head_commit.author.name || github.actor }}"
+                    },
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Details:*\n${{ github.event_name == 'pull_request' && ('PR: ' + github.event.pull_request.title + '\nDesc: ' + (github.event.pull_request.body || 'N/A')) || ('Branch: ' + github.ref_name + '\nCommit: ' + github.event.head_commit.message) }}"
+                    }
+                  ]
+                },
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*View Logs:*\n<https://github.com/${{ needs.test.outputs.repo_owner }}/${{ needs.test.outputs.repo_name }}/actions|Click here>"
+                  }
+                }
+              ]
+            }
         env:
-          SLACK_WEBHOOK_URL: ${{ env.SLACK_WEBHOOK_URL }}
-          SLACK_MESSAGE: "✅ *Build Success:* `${{ needs.test.outputs.package_name }}.${{ needs.test.outputs.package_version }}.dev.${{ needs.test.outputs.build_number }}`\n\n🔹 Commit Message: `${{ github.event.head_commit.message }}`\n🔗 [View Logs](https://github.com/${{ needs.test.outputs.repo_owner }}/${{ needs.test.outputs.repo_name }}/actions)"
-
-      # Send a Slack notification when the build fails
-      - name: Send Slack notification on failure
-        if: ${{ steps.check.outputs.status == 'failure' && env.SLACK_WEBHOOK_URL != '' }}
-        uses: rtCamp/action-slack-notify@v2
-        env:
-          SLACK_WEBHOOK_URL: ${{ env.SLACK_WEBHOOK_URL }}
-          SLACK_COLOR: "#ff0000"
-          SLACK_MESSAGE: "❌ *Build Failure:* `${{ needs.test.outputs.package_name }}.${{ needs.test.outputs.package_version }}.dev.${{ needs.test.outputs.build_number }}`\n\n🔹 Commit Message: `${{ github.event.head_commit.message }}`\n🔗 [View Logs](https://github.com/${{ needs.test.outputs.repo_owner }}/${{ needs.test.outputs.repo_name }}/actions)"
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
