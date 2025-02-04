@@ -99,7 +99,7 @@ jobs:
                     },
                     {
                       "type": "mrkdwn",
-                      "text": "*Details:*\n${{ github.event_name == 'pull_request' && ('PR: ' + github.event.pull_request.title + '\nDesc: ' + (github.event.pull_request.body || 'N/A')) || ('Branch: ' + github.ref_name + '\nCommit: ' + github.event.head_commit.message) }}"
+                      "text": "*Details:*\n${{ github.event_name == 'pull_request' ? format('PR: {0}\\nDesc: {1}', github.event.pull_request.title, github.event.pull_request.body || 'N/A') : format('Branch: {0}\\nCommit: {1}', github.ref_name, github.event.head_commit.message) }}"
                     }
                   ]
                 },
