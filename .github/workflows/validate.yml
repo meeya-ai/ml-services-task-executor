@@ -79,6 +79,7 @@ jobs:
       # Build a details message and store it as a step output named "details".
       # For pull requests, this message includes the repo name, PR title (in bold),
       # source and target branches (with an arrow between them), and the PR description.
+      # Using printf avoids backtick misinterpretation.
       - name: Set Details Variable
         id: details
         shell: bash
@@ -91,12 +92,15 @@ jobs:
             if [ -z "$pr_body" ]; then
               pr_body="N/A"
             fi
-            # Use inline markdown: repo in inline code, PR title in bold, branches with an arrow.
-            details="Repo: \`${GITHUB_REPOSITORY}\`\n**PR:** `${pr_title}`\n\`${pr_head}\` → \`${pr_base}\`\nDesc: ${pr_body}"
+            # Build the details string using printf.
+            # The backticks here are literal because printf formats them as plain text.
+            printf -v details "Repo: \`%s\`\n**PR:** \`%s\`\n\`%s\` → \`%s\`\nDesc: %s" \
+              "$GITHUB_REPOSITORY" "$pr_title" "$pr_head" "$pr_base" "$pr_body"
           else
-            details="Repo: \`${GITHUB_REPOSITORY}\`\nBranch: ${{ github.ref_name }}\nCommit: ${{ github.event.head_commit.message }}"
+            printf -v details "Repo: \`%s\`\nBranch: %s\nCommit: %s" \
+              "$GITHUB_REPOSITORY" "${{ github.ref_name }}" "${{ github.event.head_commit.message }}"
           fi
-          # Escape newlines for valid JSON output
+          # Escape newlines for valid JSON output.
           escaped_details=$(echo "$details" | sed ':a;N;$!ba;s/\n/\\n/g')
           echo "details=$escaped_details" >> $GITHUB_OUTPUT
 
