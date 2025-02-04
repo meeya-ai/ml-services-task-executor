@@ -45,13 +45,13 @@ jobs:
       # Declare variables (package version, name, repo details) for later use
       - name: Declare variables for convenient use
         id: variables_step
+        shell: bash
         run: |
           echo "repo_owner=${GITHUB_REPOSITORY%/*}" >> $GITHUB_OUTPUT
           echo "repo_name=${GITHUB_REPOSITORY#*/}" >> $GITHUB_OUTPUT
           echo "package_name=$(poetry version | awk '{print $1}')" >> $GITHUB_OUTPUT
           echo "package_version=$(poetry version --short)" >> $GITHUB_OUTPUT
           echo "build_number=$GITHUB_RUN_NUMBER" >> $GITHUB_OUTPUT
-        shell: bash
 
       # Run Black to check code formatting
       - name: Run Black
@@ -77,8 +77,8 @@ jobs:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       # Build a details message and store it as a step output named "details".
-      # Here we build a message (with newlines) and then use sed to replace literal
-      # newlines with "\n" so that the JSON payload is valid.
+      # For pull requests, this message includes the repo name, PR title (in bold),
+      # source and target branches (with an arrow between them), and the PR description.
       - name: Set Details Variable
         id: details
         shell: bash
@@ -86,14 +86,17 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             pr_title="${{ github.event.pull_request.title }}"
             pr_body="${{ github.event.pull_request.body }}"
+            pr_head="${{ github.event.pull_request.head.ref }}"
+            pr_base="${{ github.event.pull_request.base.ref }}"
             if [ -z "$pr_body" ]; then
               pr_body="N/A"
             fi
-            details="PR: ${pr_title}\nDesc: ${pr_body}"
+            # Use inline markdown: repo in inline code, PR title in bold, branches with an arrow.
+            details="Repo: \`${GITHUB_REPOSITORY}\`\n**PR:** `${pr_title}`\n\`${pr_head}\` → \`${pr_base}\`\nDesc: ${pr_body}"
           else
-            details="Branch: ${{ github.ref_name }}\nCommit: ${{ github.event.head_commit.message }}"
+            details="Repo: \`${GITHUB_REPOSITORY}\`\nBranch: ${{ github.ref_name }}\nCommit: ${{ github.event.head_commit.message }}"
           fi
-          # Replace all newline characters with "\n"
+          # Escape newlines for valid JSON output
           escaped_details=$(echo "$details" | sed ':a;N;$!ba;s/\n/\\n/g')
           echo "details=$escaped_details" >> $GITHUB_OUTPUT
 
