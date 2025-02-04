@@ -8,7 +8,6 @@ on:
   pull_request:
     branches:
       - develop
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
 jobs:
@@ -77,6 +76,24 @@ jobs:
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
+      # Compute the "Details" string based on event type
+      - name: Set Details Variable
+        id: details
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pr_title="${{ github.event.pull_request.title }}"
+            pr_body="${{ github.event.pull_request.body }}"
+            if [ -z "$pr_body" ]; then
+              pr_body="N/A"
+            fi
+            # Use printf to preserve newlines
+            printf "details=PR: %s\nDesc: %s" "$pr_title" "$pr_body" >> $GITHUB_OUTPUT
+          else
+            printf "details=Branch: %s\nCommit: %s" "${{ github.ref_name }}" "${{ github.event.head_commit.message }}" >> $GITHUB_OUTPUT
+          fi
+
+      # Send Slack notification using the official Slack GitHub Action.
       - name: Send Slack Notification
         uses: slackapi/slack-github-action@v1.23.0
         with:
@@ -99,7 +116,7 @@ jobs:
                     },
                     {
                       "type": "mrkdwn",
-                      "text": "*Details:*\n${{ github.event_name == 'pull_request' ? format('PR: {0}\\nDesc: {1}', github.event.pull_request.title, github.event.pull_request.body || 'N/A') : format('Branch: {0}\\nCommit: {1}', github.ref_name, github.event.head_commit.message) }}"
+                      "text": "*Details:*\n${{ steps.details.outputs.details }}"
                     }
                   ]
                 },
