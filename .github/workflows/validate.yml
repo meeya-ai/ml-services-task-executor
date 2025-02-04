@@ -60,6 +60,7 @@ jobs:
       - name: Test with tox
         run: tox
 
+
   notification:
     needs: test
     runs-on: ubuntu-latest
@@ -79,87 +80,23 @@ jobs:
 
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             COMMITTER="${{ github.event.pull_request.user.login }}"
-            echo "message={
-              \"blocks\": [
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"$STATUS\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Committer:*\\n$COMMITTER\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Repo:*\\n<https://github.com/${{ github.repository }}|${{ github.repository }}>\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*PR Title:*\\n${{ github.event.pull_request.title }}\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Branches:*\\n\`${{ github.event.pull_request.head.ref }}\` → \`${{ github.event.pull_request.base.ref }}\`\"
-                  }
-                }
-              ]
-            }" >> $GITHUB_OUTPUT
+            # Using delimiter for multiline output
+            delimiter="EOF"
+            {
+              echo "message<<$delimiter"
+              echo "{\"blocks\":[{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"$STATUS\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Committer:*\\n$COMMITTER\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Repo:*\\n<https://github.com/${{ github.repository }}|${{ github.repository }}>\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*PR Title:*\\n${{ github.event.pull_request.title }}\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Branches:*\\n\`${{ github.event.pull_request.head.ref }}\` → \`${{ github.event.pull_request.base.ref }}\`\"}}]}"
+              echo "$delimiter"
+            } >> $GITHUB_OUTPUT
           else
             COMMITTER="${{ github.event.head_commit.author.name }}"
             COMMIT_MSG=$(echo "${{ github.event.head_commit.message }}" | cut -c1-100)
-            echo "message={
-              \"blocks\": [
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"$STATUS\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Committer:*\\n$COMMITTER\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Repo:*\\n<https://github.com/${{ github.repository }}|${{ github.repository }}>\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Branch:*\\n\`${{ github.ref_name }}\`\"
-                  }
-                },
-                {
-                  \"type\": \"section\",
-                  \"text\": {
-                    \"type\": \"mrkdwn\",
-                    \"text\": \"*Commit:*\\n\`$COMMIT_MSG\`\"
-                  }
-                }
-              ]
-            }" >> $GITHUB_OUTPUT
+            # Using delimiter for multiline output
+            delimiter="EOF"
+            {
+              echo "message<<$delimiter"
+              echo "{\"blocks\":[{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"$STATUS\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Committer:*\\n$COMMITTER\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Repo:*\\n<https://github.com/${{ github.repository }}|${{ github.repository }}>\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Branch:*\\n\`${{ github.ref_name }}\`\"}},{\"type\":\"section\",\"text\":{\"type\":\"mrkdwn\",\"text\":\"*Commit:*\\n\`$COMMIT_MSG\`\"}}]}"
+              echo "$delimiter"
+            } >> $GITHUB_OUTPUT
           fi
 
       - name: Send Slack Notification
