@@ -1,0 +1,14 @@
+{
+  "dockerfile_lines": [],
+  "graphs": {
+    "storyboard_designer": "./ml_tasks/storyboard_designer/graph.py:graph"
+  },
+  "env": [
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY"
+  ],
+  "python_version": "3.12",
+  "dependencies": [
+    "."
+  ]
+}
