@@ -16,12 +16,12 @@ class AgentConfiguration(BaseConfiguration):
 
     # Models
     writing_model: LLMType = field(
-        default="anthropic/claude-3-5-sonnet-20240620",
+        default="openai/gpt-4o",
         metadata={"description": "The language model used for simple writing tasks"},
     )
 
     planning_model: LLMType = field(
-        default="anthropic/claude-3-5-sonnet-20240620",
+        default="openai/o3-mini",
         metadata={"description": "The language model used for planning tasks"},
     )
 
@@ -33,20 +33,32 @@ class AgentConfiguration(BaseConfiguration):
 
     # Prompts
 
-    create_storyboard_plan_system_prompt: str = field(
-        default=prompts.CREATE_STORYBOARD_PLAN_SYSTEM_PROMPT
-    )
-
     validate_storyboard_system_prompt: str = field(
         default=prompts.VALIDATE_STORYBOARD_SYSTEM_PROMPT
-    )
-
-    construct_storyboard_system_prompt: str = field(
-        default=prompts.CONSTRUCT_STORYBOARD_SYSTEM_PROMPT
     )
 
     # Execution
     max_planning_steps: int = field(
         default=15,
         metadata={"description": "The maximum number of planning steps allowed"},
+    )
+
+    assets_returned: int = field(
+        default=3,
+        metadata={"description": "The maximum number of assets to return from a query"},
+    )
+
+    max_query_tags_preserved: int = field(
+        default=3,
+        metadata={"description": "How many query tags to preserve when returning assets"}
+    )
+
+    max_result_tags_preserved: int = field(
+        default=10,
+        metadata={"description": "How many result tags to preserve when returning assets"}
+    )
+
+    persistent_planning_context: bool = field(
+        default=True,
+        metadata={"description": "Whether to use a persistent planning context across nodes"}
     )

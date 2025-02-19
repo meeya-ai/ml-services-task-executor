@@ -7,10 +7,11 @@ import operator
 from dataclasses import dataclass, field
 from typing import Annotated, List, Optional
 
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, AIMessage
 from langgraph.graph import add_messages
 
-from ml_tasks.shared.models import Storyboard, TemplateName
+from ml_tasks.shared.models import Storyboard, TemplateName, AssetGroup, AssetQuery
+from ml_tasks.storyboard_designer.models import QueryResult
 
 
 @dataclass(kw_only=True)
@@ -38,6 +39,12 @@ class State(InputState):
     """The number of planning steps that have been executed"""
 
     storyboard: Optional[Storyboard] = None
+
+    pending_queries: List[AssetQuery] = field(default_factory=list)
+    query_results: List[QueryResult] = field(default_factory=list)
+    query_message: Optional[AIMessage] = None
+
+    validation_loop: bool = field(default=False)
 
 
 @dataclass(kw_only=True)

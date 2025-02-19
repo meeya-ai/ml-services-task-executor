@@ -5,7 +5,8 @@
   },
   "env": [
     "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY"
+    "ANTHROPIC_API_KEY",
+    "LANGSMITH_API_KEY"
   ],
   "python_version": "3.12",
   "dependencies": [

@@ -12,7 +12,7 @@ def render_prompt(prompt: str, **kwargs):
     return rtemplate.render(**kwargs)
 
 
-def load_chat_model(fully_specified_name: str, temp: int = 0.5) -> BaseChatModel:
+def load_chat_model(fully_specified_name: str) -> BaseChatModel:
     """
     Load a chat model from a fully specified name.
     :param fully_specified_name: The fully specified name of the model.
@@ -24,4 +24,4 @@ def load_chat_model(fully_specified_name: str, temp: int = 0.5) -> BaseChatModel
     else:
         provider = ""
         model = fully_specified_name
-    return init_chat_model(model, model_provider=provider, temperature=temp)
+    return init_chat_model(model, model_provider=provider)

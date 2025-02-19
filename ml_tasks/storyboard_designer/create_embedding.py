@@ -46,16 +46,14 @@ class AssetEmbedder:
         Returns:
             List[Tuple[Asset, float]]: A list of tuples containing the Asset object and its combined cosine similarity score.
         """
-        print("inside func", os.getcwd())
         file_path = (
             f"ml_tasks/storyboard_designer/embeddings/{asset_class.name}_claude_tags_emb.json"
         )
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"File not found: {file_path}")
-        print("file exists", file_path)
+
         with open(file_path, "r", encoding="utf-8") as f:
             assets_groups = json.load(f)
-        print("got groups")
         query_embedding = self.weighted_embedding(prompt.split(" "))
         query_vec = np.array(query_embedding)
 
