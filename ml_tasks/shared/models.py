@@ -9,7 +9,7 @@ AssetCategoryLiteral = Literal[
     "still_characters",
     "modifiable_characters",
     "dressup_characters",
-    "ui"
+    # "ui"
 ]
 
 
@@ -37,6 +37,7 @@ class AssetCategoryTypeWithDesc(AssetCategoryType):
     abbr: str
     desc: Optional[str]
     templates: Optional[List[TemplateName]] = Field(default=None)
+    tag_example: Optional[str] = Field(default=None)
 
 
 class AssetCategory:
@@ -44,43 +45,50 @@ class AssetCategory:
         name="backgrounds",
         abbr="BG",
         desc="The backmost asset upon which elements are placed. May come in both day and night variations.",
+        tag_example="romance inside modern cozy bedroom daytime bed chair closet bedside_lamp"
     )
 
     ITEMS = AssetCategoryTypeWithDesc(
         name="items",
         abbr="IT",
         desc="Non-character items that can be placed in a scene. Usually, you can interact with them at some point.",
+        tag_example="romance accessory jewelery ring antique luxury gold black_stone"
     )
 
     STILL_CHARACTERS = AssetCategoryTypeWithDesc(
         name="still_characters",
         abbr="SC",
-        desc="Static characters that do not exhibit movement or changes in expression. Ideal for supporting characters.",
+        desc="Static front-facing characters that do not exhibit movement or changes in expression. Ideal for "
+             "supporting characters.",
+        tag_example="action mystery human male indian medieval antique face_neutral clothing_armor "
+                    "clothing_casual hair_long hair_black"
     )
 
     MODIFIABLE_CHARACTERS = AssetCategoryTypeWithDesc(
         name="modifiable_characters",
         abbr="MC",
-        desc="Dynamic characters capable of changing facial expressions, clothing, or accessories based on "
-             "pre-set variations.",
+        desc="Dynamic front-facing characters capable of changing facial expressions, clothing, or "
+             "accessories based on pre-set variations.",
+        tag_example="outfit male face_shocked asian masculine formal business green suit shirt open_collar"
     )
 
     DRESSUP_CHARACTERS = AssetCategoryTypeWithDesc(
         name="dressup_characters",
         abbr="DC",
-        desc="Fully customizable characters designed for dress-up games, starting with a base (nude or minimal "
-             "clothing) and allowing the addition of various clothing pieces, accessories, and hairstyles.",
+        desc="Fully customizable characters designed for dress-up games, starting with a base and allowing the "
+             "addition of various clothing pieces, accessories, and hairstyles.",
+        tag_example="face_happy female black casual skirt party hair_long hair_black",
         templates=[TemplateName.DRESS_UP],
     )
 
-    UI = AssetCategoryTypeWithDesc(
-        name="ui",
-        abbr="UI",
-        desc="These components include buttons, dialogs, tooltips, and other graphical elements that help users "
-             "navigate, control, and access features within the interface.",
-    )
+    # UI = AssetCategoryTypeWithDesc(
+    #     name="ui",
+    #     abbr="UI",
+    #     desc="These components include buttons, dialogs, tooltips, and other graphical elements that help users "
+    #          "navigate, control, and access features within the interface.",
+    # )
 
-    __all__ = [BACKGROUNDS, ITEMS, STILL_CHARACTERS, MODIFIABLE_CHARACTERS, DRESSUP_CHARACTERS, UI]
+    __all__ = [BACKGROUNDS, ITEMS, STILL_CHARACTERS, MODIFIABLE_CHARACTERS, DRESSUP_CHARACTERS]
 
     @staticmethod
     def get_category(name: str) -> AssetCategoryType:
@@ -206,6 +214,12 @@ class Storyboard(BaseModel):
         Clear the thoughts of the AI.
         """
         self.thoughts = []
+
+    def merge_thoughts(self, previous: 'Storyboard'):
+        """
+        Merge the thoughts of the AI from the previous storyboard.
+        """
+        self.thoughts = previous.thoughts + self.thoughts
 
     def clear_asset_queries(self):
         """

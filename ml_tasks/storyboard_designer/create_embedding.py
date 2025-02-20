@@ -54,6 +54,7 @@ class AssetEmbedder:
 
         with open(file_path, "r", encoding="utf-8") as f:
             assets_groups = json.load(f)
+
         query_embedding = self.weighted_embedding(prompt.split(" "))
         query_vec = np.array(query_embedding)
 
@@ -80,42 +81,7 @@ class AssetEmbedder:
         visualize_list.sort(key=lambda result: result[0].confidence, reverse=True)
         result_list.sort(key=lambda group: group.confidence, reverse=True)
 
-        # self.visualize_exp("Description: ", prompt, results_desc)
-        # self.visualize_exp("Weighted Query: ", prompt, visualize_list)
-        # self.visualize_exp("Combined: ", prompt, results_combined)
-
         return result_list[:count]
-
-    def visualize_exp(self, title: str, prompt: str, result_list: List[AssetGroup]) -> None:
-        """
-        Display the output of query_asset_from_prompt with pyplot.
-        """
-        result_list = result_list[:5]
-        num_assets = len(result_list)
-        fig, axes = plt.subplots(1, num_assets, figsize=(5 * num_assets, 5))
-        if num_assets == 1:
-            axes = [axes]
-        fig.suptitle(f"{title} {prompt}", fontsize=16)
-
-        for ax, (asset_group, best_fit_asset) in zip(axes, result_list):
-            asset = best_fit_asset
-            score = asset_group.confidence
-            try:
-                img = Image.open(asset.path)
-                ax.imshow(img)
-            except Exception as e:
-                ax.text(0.5, 0.5, "Image not found", fontsize=12, ha="center", va="center")
-            ax.axis("off")
-            ax.set_title(
-                f"Score: {score:.2f}\n{asset_group.name}\n{asset.tags}",
-                fontsize=8,
-                pad=10,
-                wrap=True,
-            )
-
-        plt.tight_layout()
-        plt.savefig(f"query_search_visualization/{title}_{prompt}.png")
-        plt.show()
 
 
 if __name__ == "__main__":

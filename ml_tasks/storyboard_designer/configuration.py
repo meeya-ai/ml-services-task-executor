@@ -5,7 +5,7 @@ Define parameters for storyboard designer agent.
 from dataclasses import dataclass, field
 
 from ml_tasks.shared.configuration import BaseConfiguration, LLMType
-from ml_tasks.storyboard_designer import prompts
+from ml_tasks.storyboard_designer.file_retrievers import TemplateManager, JinjaRenderer
 
 
 @dataclass(kw_only=True)
@@ -31,10 +31,9 @@ class AgentConfiguration(BaseConfiguration):
         metadata={"description": "The directory containing the templates"},
     )
 
-    # Prompts
-
-    validate_storyboard_system_prompt: str = field(
-        default=prompts.VALIDATE_STORYBOARD_SYSTEM_PROMPT
+    prompts_dir: str = field(
+        default="ml_tasks/storyboard_designer/prompts",
+        metadata={"description": "The directory containing the prompts"},
     )
 
     # Execution
@@ -62,3 +61,13 @@ class AgentConfiguration(BaseConfiguration):
         default=True,
         metadata={"description": "Whether to use a persistent planning context across nodes"}
     )
+
+    @property
+    def template_manager(self):
+        return TemplateManager(self)
+
+    @property
+    def prompt_renderer(self):
+        return JinjaRenderer(
+            self,
+        )

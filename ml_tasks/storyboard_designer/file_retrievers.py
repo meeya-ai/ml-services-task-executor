@@ -1,14 +1,36 @@
 import os
+from enum import StrEnum, auto
 
-from ml_tasks.storyboard_designer.configuration import AgentConfiguration
+from jinja2 import Environment, FileSystemLoader
+from singleton_decorator import singleton
 
 
+class Prompt(StrEnum):
+    DRAFT_STORYBOARD = auto()
+    INTEGRATE_ASSETS = auto()
+    REWRITE_STORYBOARD = auto()
+    VALIDATE_STORYBOARD = auto()
+
+
+@singleton
+class JinjaRenderer:
+    def __init__(self, config):
+        self.template_dir = config.prompts_dir
+        self.env = Environment(loader=FileSystemLoader(self.template_dir))
+
+    def render(self, template_name: Prompt, **kwargs):
+        template_file = f"{template_name.value}.jinja"
+        template = self.env.get_template(template_file)
+        return template.render(**kwargs)
+
+
+@singleton
 class TemplateManager:
     """
     A class that manages a folder of templates or "engines".
     """
 
-    def __init__(self, config: AgentConfiguration):
+    def __init__(self, config):
         self.folder_path = config.templates_dir
         self.templates = self._load_templates()
 

@@ -2,7 +2,7 @@
 Define parameters for a langgraph agent
 """
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, fields
 from typing import Annotated, Optional, Type, TypeAlias, TypeVar
 
 from langchain_core.runnables import RunnableConfig, ensure_config

@@ -1,0 +1,31 @@
+{% include "base.jinja" %}
+{% set task = "design a creative and engaging storyboard" %}
+
+{% block header %}{% endblock %}
+{% block ad_spec %}{% endblock %}
+{% block pitch %}{% endblock %}
+
+You must follow both.
+
+Management has specified that you should ONLY incorporate assets retrieved from our database in your ad.
+
+Your job is to come up with a creative storyboard that incorporates some/all of these assets and adheres to the creative guidelines and user pitch provided.
+
+# Your task:
+You are responsible for creating a well-structured advertisement by following the steps below. Each step must be explicitly outlined in the thoughts JSON field before execution.
+1. Develop a Thoughtful Plan
+- In the thoughts JSON field, provide a structured plan detailing your approach for each step.
+- Consider the provided assets, creative guidelines, and user pitch while forming your plan.
+- Explicitly outline how you will handle potential conflicts between constraints.
+2. Create a Persuasive Ad Pitch
+- Develop a compelling and engaging pitch that aligns with the given assets, creative guidelines, and user requirements.
+- If it is impossible to meet all three constraints simultaneously, set the final field to true and return an empty storyboard.
+- Clearly document in thoughts how the pitch connects to the assets and guidelines.
+3. Draft a Scene-by-Scene Storyboard
+- Structure the ad into distinct scenes that effectively convey the intended message.
+- Each scene should include a logical sequence that enhances engagement.
+- Explicitly outline the reasoning behind the scene progression in thoughts.
+4. Identify and Verify Necessary Assets
+- For each scene, list the verified assets required to build it. Verified assets are those provided below.
+- These assets must be sourced from the provided list.
+- Store the verified assets in the verified_assets field for each scene.

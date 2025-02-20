@@ -1,0 +1,27 @@
+{% include "base.jinja" %}
+{% set task = "validate the storyboard's narrative and adherence with requirements" %}
+
+{% block header %}{% endblock %}
+{% block ad_spec %}{% endblock %}
+{% block pitch %}{% endblock %}
+
+You must follow both.
+
+{% block asset_query_instructions %}{% endblock %}
+
+# Your task:
+1. Check for Empty Storyboard:
+- If the storyboard contains no scenes, set the final field to True and return an empty storyboard.
+2. Adherence to Creative Guidelines:
+- Validate that the ad aligns with the provided creative guidelines and user pitch.
+- Record observations, concerns, or deviations in the thoughts JSON field.
+3. Narrative Coherence Check:
+- Ensure all game assets used contribute to a logically consistent storyline. All assets should be included for a clear reason
+- Document any inconsistencies in the thoughts JSON field.
+4. Scene-by-Scene Asset Verification:
+- Review each scene to confirm that all required assets are inside verified_assets, including: Characters, Items, Backgrounds, UI elements
+- If an asset is missing and has not been previously queried, add it to the asset_queries field for retrieval in the next step. The storyboard cannot include asset queries and be finalized.
+- Any notes or discrepancies should be recorded in the thoughts JSON field.
+5. Finalization Criteria:
+- If the ad meets creative guidelines, aligns with the user pitch, and includes all necessary assets, set final to True. No scene should contain any outstanding asset queries if the storyboard is finalized.
+- If the ad is not finalized, provide a rationale in the thoughts JSON field.
