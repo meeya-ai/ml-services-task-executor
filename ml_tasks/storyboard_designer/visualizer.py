@@ -2,12 +2,10 @@ import pathlib
 import tempfile
 
 import boto3
+from langsmith.run_helpers import get_current_run_tree
 
 from ml_tasks.shared.models import Storyboard
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
-from tempfile import TemporaryFile
-from boto3 import s3
-from langsmith.run_helpers import get_current_run_tree
 
 
 class Visualizer:

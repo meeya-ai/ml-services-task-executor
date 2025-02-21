@@ -6,12 +6,10 @@ from singleton_decorator import singleton
 
 
 class Prompt(StrEnum):
-    DRAFT_STORYBOARD = auto()
-    INTEGRATE_ASSETS = auto()
-    REWRITE_STORYBOARD = auto()
-    VALIDATE_STORYBOARD = auto()
-    VALIDATE_ASSETS = auto()
-    EVALUATE_ASSETS = auto()
+    SYSTEM_PROMPT = auto()
+    DESIGN_PITCH = auto()
+    DRAFT_SCENES = auto()
+    GENERATE_QUERIES = auto()
 
 
 @singleton

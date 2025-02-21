@@ -128,8 +128,19 @@ class AssetQuery(BaseModel):
     """
     An asset that can be used in a storyboard.
     """
+    id: Optional[str] = Field(None,
+                              description="The unique identifier of the asset query, only used for reusing assets.")
     category: AssetCategoryType = Field(..., description="The category of the asset.")
     tags: List[str] = Field(default_factory=list, description="The tags associated with the asset.")
+
+    def merged_with(self, other: 'AssetQuery') -> 'AssetQuery':
+        """
+        Merge two asset queries together.
+        """
+        return AssetQuery(
+            category=self.category,
+            tags=list(set(self.tags + other.tags))
+        )
 
     def __hash__(self) -> int:
         return hash((self.category.name, frozenset(self.tags)))
@@ -150,6 +161,7 @@ class AssetRef(BaseModel):
     category: AssetCategoryLiteral
     name: str = Field(..., description="The filename of the asset group.")
     child_name: str = Field(..., description="The filename of the asset.")
+    description: str = Field(..., description="Short 1-sentence summary of the asset's tags")
 
 
 class AssetGroup(BaseModel):
@@ -162,6 +174,13 @@ class AssetGroup(BaseModel):
     tags: List[str] = Field(default_factory=list, description="The most relevant keywords associated with the asset.")
     confidence: Optional[float] = Field(None)
     children: List[Asset] = Field(default_factory=list, description="The components or variations of the asset group")
+
+
+class DecisionPoint(BaseModel):
+    """
+    A choice that a user can make in the game.
+    """
+    options: List[str] = Field(..., description="The options that the user can choose from")
 
 
 class SceneDialog(BaseModel):
@@ -190,10 +209,16 @@ class StoryboardScene(DraftStoryboardScene):
     """
     A specific scene as part of the storyboard.
     """
-    verified_assets: List[AssetRef] = Field(
-        default_factory=list,
-        description="List of verified asset groups used in this scene; existence confirmed via asset query.",
-    )
+    name: str = Field(...)
+    outgoing_scenes: List[str] = Field(default_factory=list,
+                                       description="List of scenes that this scene transitions to")
+    description: Optional[str] = Field(None)
+    assets: List[AssetRef] = Field(default_factory=list,
+                                   description="List of verified asset groups used in this scene; existence confirmed"
+                                               " via asset query.")
+    dialogues: List[SceneDialog] = Field(default_factory=list, description="List of dialogues in the scene")
+    narration: Optional[str] = Field(None, description="Narration for the scene")
+    comments: Optional[str] = Field(None, description="Comments for the scene")
 
 
 class Storyboard(BaseModel):
@@ -202,54 +227,11 @@ class Storyboard(BaseModel):
     Otherwise, scenes should be populated with the scenes mapped into the specified format.
     """
     name: str = Field(..., description="Name of the storyboard")
-    final: bool = Field(..., description="Whether the storyboard is finalized")
-    thoughts: List[str] = Field(default_factory=list, description="The thoughts of the AI")
     description: Optional[str] = Field(None, description="Description of the storyboard")
     scenes: List[StoryboardScene] = Field(default_factory=list, description="List of scenes in the storyboard")
-
-    def to_message(self) -> AIMessage:
-        return AIMessage(
-            content=f"Current Storyboard:\n{self.model_dump_json(indent=2)}"
-        )
-
-    def get_asset_queries(self) -> Generator[Asset, None, None]:
-        """
-        Get all assets in the storyboard.
-        :return: A generator of all assets in the storyboard.
-        """
-        for scene in self.scenes:
-            # Assuming a field like unverified_assets exists in your scene.
-            for asset in scene.asset_queries:
-                yield asset
-
-    def clear_thoughts(self):
-        """
-        Clear the thoughts of the AI.
-        """
-        self.thoughts = []
-
-    def merge_thoughts(self, previous: 'Storyboard'):
-        """
-        Merge the thoughts of the AI from the previous storyboard.
-        """
-        self.thoughts = previous.thoughts + self.thoughts
-
-    def clear_asset_queries(self):
-        """
-        Clear the asset queries of the AI.
-        """
-        for scene in self.scenes:
-            scene.asset_queries = []
 
     def to_json(self):
         """
         Convert the storyboard to a YAML string.
         """
         return json.dumps(self.dict(), indent=2)
-
-
-class StoryboardWithVisualization(Storyboard):
-    """
-    A storyboard with a visualization.
-    """
-    s3_url: str = Field(..., description="The S3 URL to the storyboard visualization.")

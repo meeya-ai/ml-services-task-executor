@@ -1,0 +1,25 @@
+### Your Next Task:
+1. For each scene respectively, decide which assets are needed to construct the scene in its entirety, with the exception of the assumed assets listed below. Indicate your thought process in the `thoughts` field first.
+2. For each asset from Step 1, brainstorm category and tags that would be used to query it, indicating the order of importance of each tag to the scene.
+3. Using the above storyboard, add the asset queries to each scene. You may make any necessary adjustments to the storyboard to accommodate the asset queries.
+
+---
+
+### Context:
+- It is critical that our interactive ad is entirely composed of assets from the game, except for the explicit exceptions I've listed below.
+- You may assume we have these assets on hand. Do not include them in the storyboard:
+    1. Timers or countdowns
+    2. Dialogs, buttons, or other UI assets
+
+---
+
+### Assets and Asset Queries
+Here are the asset categories available in the game:
+{% for category in asset_categories -%}
+    - `{{ category.name }}`: {{ category.desc }}, example tags: {{ category.tag_example }}
+{% endfor %}
+
+### Requirements:
+- **Maintain Visual Consistency:** Keep characters, genre, and style consistent across all scenes. To use the same asset group in multiple places (which includes variations of that asset), set the same ID for the asset queries.
+- **Background Assets:** Every scene **must** include a background asset.
+- **Asset Query Formatting:** Asset queries should specify both a **category** and **tags**, with tags ordered by decreasing importance.

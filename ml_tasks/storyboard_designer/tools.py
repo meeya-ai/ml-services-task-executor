@@ -12,12 +12,14 @@ embedder = AssetEmbedder()
 
 @tool
 async def query_assets(
-    query: AssetQuery
+    query: AssetQuery,
+    max_results: int = 3
 ) -> QueryResult:
     """
     Find assets with highest similarity via tag search, by decreasing order of tag importance.
     :param query: AssetQuery object containing the category and tags to search for.
+    :param max_results: Maximum number of results to return.
     :return: QueryResult object containing the query and the top 3 asset groups.
     """
-    top_k_list = embedder.query_asset_from_prompt(query.category, " ".join(query.tags), 3)
+    top_k_list = embedder.query_asset_from_prompt(query.category, " ".join(query.tags), max_results)
     return QueryResult(query=query, results=top_k_list)

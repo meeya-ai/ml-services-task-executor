@@ -3,6 +3,7 @@ Define parameters for storyboard designer agent.
 """
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 from ml_tasks.shared.configuration import BaseConfiguration, LLMType
 from ml_tasks.storyboard_designer.file_retrievers import TemplateManager, JinjaRenderer
@@ -15,9 +16,14 @@ class AgentConfiguration(BaseConfiguration):
     """
 
     # Models
-    writing_model: LLMType = field(
+    decision_model: LLMType = field(
         default="openai/gpt-4o",
         metadata={"description": "The language model used for simple writing tasks"},
+    )
+
+    writing_model: LLMType = field(
+        default="openai/gpt-4o",
+        metadata={"description": "The language model used for decision making tasks"},
     )
 
     planning_model: LLMType = field(
@@ -32,34 +38,24 @@ class AgentConfiguration(BaseConfiguration):
     )
 
     prompts_dir: str = field(
-        default="ml_tasks/storyboard_designer/messages",
-        metadata={"description": "The directory containing the messages"},
+        default="ml_tasks/storyboard_designer/prompts",
+        metadata={"description": "The directory containing the prompts"},
     )
 
     # Execution
-    max_planning_steps: int = field(
-        default=15,
-        metadata={"description": "The maximum number of planning steps allowed"},
+    pitch_variations: int = field(
+        default=5,
+        metadata={"description": "The number of pitches to generate before the model decides the best one"},
     )
 
-    assets_returned: int = field(
-        default=3,
-        metadata={"description": "The maximum number of assets to return from a query"},
+    storyboard_message_style: Literal['json', 'yaml'] = field(
+        default='json',
+        metadata={"description": "The style to use for raw storyboard message rendering"}
     )
 
-    max_query_tags_preserved: int = field(
-        default=3,
-        metadata={"description": "How many query tags to preserve when returning assets"}
-    )
-
-    max_result_tags_preserved: int = field(
-        default=15,
-        metadata={"description": "How many result tags to preserve when returning assets"}
-    )
-
-    persistent_planning_context: bool = field(
-        default=True,
-        metadata={"description": "Whether to use a persistent planning context across nodes"}
+    max_asset_groups_returned = field(
+        default=2,
+        metadata={"description": "The maximum number of asset groups to return from an asset query"}
     )
 
     # Storyboard
