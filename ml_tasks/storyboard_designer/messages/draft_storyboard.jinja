@@ -2,7 +2,10 @@
 {% set task = "design a creative storyboard" %}
 
 {% block header %}{% endblock %}
+{% block pitch -%}{%- endblock %}
 {% block ad_spec %}{% endblock %}
+
+You must follow the pitch and ad spec.
 
 And they have also provided a brief pitch for the game, which will be provided later. You must follow both.
 Unfortunately, we don't know what assets are available yet, so you will need to query the database to find out. If
@@ -12,11 +15,9 @@ you emit your queries, your assistant will give you the responses.
 - Alongside specific queries for your plot, you MUST also issue some general queries to ensure you have a good
 selection of assets to choose from.
 
-
 # Your Task:
-Think through each of the following steps, filling in the `thoughts` JSON field, and then provide output:
-1. **Pitch**: Write a brief pitch for the ad, adhering to user requirements and creative guidelines. This should be
-a short, engaging description of the game that will draw users in.
+Think through your plan filling in the `thoughts` JSON field, and then provide output:
+1. **Pitch**: Write a brief pitch for the ad, adhering to user requirements and creative guidelines. This should be a short, engaging description of the game that will draw users in.
 2. **Scenes**: Draft a series of scenes that will make up the ad, adhering to creative guidelines.
-3. **Queries**: For each scene, give a list of assets you need to query for. These should include every asset you
-need to build the scene and vague fallbacks, assuming you have no assets available yet.
+3. **Specific Queries**: For each scene, give a list of assets you need to query for. These should include every asset you need to build the scene and vague fallbacks, assuming you have no assets available yet.
+4. **General Queries**: List some general queries you would issue to ensure you have a good selection of assets to choose from. Add these queries to the first scene.

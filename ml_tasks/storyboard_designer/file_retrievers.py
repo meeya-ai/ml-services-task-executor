@@ -10,6 +10,8 @@ class Prompt(StrEnum):
     INTEGRATE_ASSETS = auto()
     REWRITE_STORYBOARD = auto()
     VALIDATE_STORYBOARD = auto()
+    VALIDATE_ASSETS = auto()
+    EVALUATE_ASSETS = auto()
 
 
 @singleton
@@ -21,6 +23,10 @@ class JinjaRenderer:
     def render(self, template_name: Prompt, **kwargs):
         template_file = f"{template_name.value}.jinja"
         template = self.env.get_template(template_file)
+        return template.render(**kwargs)
+
+    def render_inline(self, template: str, **kwargs):
+        template = self.env.from_string(template)
         return template.render(**kwargs)
 
 

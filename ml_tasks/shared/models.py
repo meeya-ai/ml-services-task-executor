@@ -1,5 +1,8 @@
+import json
 from enum import auto, StrEnum
 from typing import Generator, List, Optional, Literal
+
+from langchain_core.messages import AIMessage
 from pydantic import BaseModel, Field
 
 # Define fixed literal options for asset category names.
@@ -15,7 +18,8 @@ AssetCategoryLiteral = Literal[
 
 class TemplateName(StrEnum):
     HIDDEN_OBJECTS = auto()
-    DRESS_UP = auto()
+    NARRATIVE_CHOICES = auto()
+    DRESS_UP_PAGINATION = auto()
 
 
 class AssetCategoryType(BaseModel):
@@ -36,7 +40,7 @@ class AssetCategoryTypeWithDesc(AssetCategoryType):
     """
     abbr: str
     desc: Optional[str]
-    templates: Optional[List[TemplateName]] = Field(default=None)
+    excluded: Optional[List[TemplateName]] = Field(default=None)
     tag_example: Optional[str] = Field(default=None)
 
 
@@ -52,7 +56,7 @@ class AssetCategory:
         name="items",
         abbr="IT",
         desc="Non-character items that can be placed in a scene. Usually, you can interact with them at some point.",
-        tag_example="romance accessory jewelery ring antique luxury gold black_stone"
+        tag_example="romance accessory jewelery ring antique luxury gold black_stone",
     )
 
     STILL_CHARACTERS = AssetCategoryTypeWithDesc(
@@ -78,7 +82,8 @@ class AssetCategory:
         desc="Fully customizable characters designed for dress-up games, starting with a base and allowing the "
              "addition of various clothing pieces, accessories, and hairstyles.",
         tag_example="face_happy female black casual skirt party hair_long hair_black",
-        templates=[TemplateName.DRESS_UP],
+        excluded=[TemplateName.DRESS_UP_PAGINATION, TemplateName.NARRATIVE_CHOICES,
+                  TemplateName.HIDDEN_OBJECTS],
     )
 
     # UI = AssetCategoryTypeWithDesc(
@@ -109,11 +114,14 @@ class AssetCategory:
         :param template_name: The template name to filter by.
         :return: A list of asset categories that support the specified template.
         """
-        return [
-            category
-            for category in AssetCategory.__all__
-            if not category.templates or template_name in category.templates
-        ]
+        categories = []
+        for category in AssetCategory.__all__:
+            included = category.excluded is None or template_name not in category.excluded
+
+            if included:
+                categories.append(category)
+
+        return categories
 
 
 class AssetQuery(BaseModel):
@@ -139,9 +147,9 @@ class AssetRef(BaseModel):
     """
     A reference to an asset.
     """
+    category: AssetCategoryLiteral
     name: str = Field(..., description="The filename of the asset group.")
     child_name: str = Field(..., description="The filename of the asset.")
-    confidence: Optional[float] = Field(None)
 
 
 class AssetGroup(BaseModel):
@@ -199,6 +207,11 @@ class Storyboard(BaseModel):
     description: Optional[str] = Field(None, description="Description of the storyboard")
     scenes: List[StoryboardScene] = Field(default_factory=list, description="List of scenes in the storyboard")
 
+    def to_message(self) -> AIMessage:
+        return AIMessage(
+            content=f"Current Storyboard:\n{self.model_dump_json(indent=2)}"
+        )
+
     def get_asset_queries(self) -> Generator[Asset, None, None]:
         """
         Get all assets in the storyboard.
@@ -206,7 +219,7 @@ class Storyboard(BaseModel):
         """
         for scene in self.scenes:
             # Assuming a field like unverified_assets exists in your scene.
-            for asset in getattr(scene, "unverified_assets", []):
+            for asset in scene.asset_queries:
                 yield asset
 
     def clear_thoughts(self):
@@ -227,3 +240,9 @@ class Storyboard(BaseModel):
         """
         for scene in self.scenes:
             scene.asset_queries = []
+
+    def to_json(self):
+        """
+        Convert the storyboard to a YAML string.
+        """
+        return json.dumps(self.dict(), indent=2)

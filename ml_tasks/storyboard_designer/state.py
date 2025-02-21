@@ -26,9 +26,6 @@ class InputState:
     game_style: TemplateName
     """The game style that the user is designing a storyboard for."""
 
-    ad_length_secs: int = field(default=30)
-    """The length of the ad in seconds."""
-
 
 @dataclass(kw_only=True)
 class State(InputState):
@@ -42,7 +39,10 @@ class State(InputState):
 
     pending_queries: List[AssetQuery] = field(default_factory=list)
     query_results: List[QueryResult] = field(default_factory=list)
+
     query_message: Optional[AIMessage] = None
+    evaluate_assets_message: Optional[AIMessage] = None
+    validate_storyboard_message: Optional[AIMessage] = None
 
     validation_loop: bool = field(default=False)
 

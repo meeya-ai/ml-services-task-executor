@@ -46,6 +46,7 @@ class AssetEmbedder:
         Returns:
             List[Tuple[Asset, float]]: A list of tuples containing the Asset object and its combined cosine similarity score.
         """
+        print("F" * 40)
         file_path = (
             f"ml_tasks/storyboard_designer/embeddings/{asset_class.name}_claude_tags_emb.json"
         )

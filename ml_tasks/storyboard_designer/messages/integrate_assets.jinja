@@ -1,0 +1,25 @@
+{% include "base.jinja" %}
+{% set task = "design a creative and engaging storyboard" %}
+{% block header %}{% endblock %}
+{% block pitch %}{% endblock %}
+{% block ad_spec %}{% endblock %}
+
+You must follow the pitch and ad spec.
+
+Management has specified that you should ONLY incorporate assets retrieved from our database in your ad.
+
+Your job is to take the results for the below asset queries and integrate them into the storyboard that solves any issues described below. You should ensure that the assets are used in a way that adheres to the creative guidelines and user pitch provided, and forms a coherent narrative.
+
+# Making Adjustments
+- It is okay to make adjustments to the storyboard/storyline to accommodate certain assets, but you should not change the spirit of the ad. Not every asset will be relevant.
+- It is okay to make larger changes to the storyboard (provided it still adheres to requirements) to solve storyboard issues mentioned.
+
+# Your task:
+1. **Think through your plan** filling in the `thoughts` JSON field.
+2. Assess the relevance of the assets returned in the queries to the creative guidelines and user pitch provided in the `thoughts` section. If you find a known asset that can fill in for an asset query, indicate why that asset is compatible in `thoughts`.
+3. If critical assets are missing that are needed for:
+    - portraying the pitch and plot in a visually convincing and engaging way
+    - adhering directly to user pitch and creative guidelines
+... you should set the `final` field to `True` with no scenes. Think through each of these items in the JSON field. No need to continue if you reach this step.
+4. If not, brainstorm and think through potential adaptations to the storyboard in the `thoughts` section. Be specific about why the variation is necessary and its adherence to requirements.
+5. Generate the adjusted storyboard. At the end we should have NO asset queries in any scene in the JSON – all assets should be verified.

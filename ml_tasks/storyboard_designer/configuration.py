@@ -32,8 +32,8 @@ class AgentConfiguration(BaseConfiguration):
     )
 
     prompts_dir: str = field(
-        default="ml_tasks/storyboard_designer/prompts",
-        metadata={"description": "The directory containing the prompts"},
+        default="ml_tasks/storyboard_designer/messages",
+        metadata={"description": "The directory containing the messages"},
     )
 
     # Execution
@@ -53,7 +53,7 @@ class AgentConfiguration(BaseConfiguration):
     )
 
     max_result_tags_preserved: int = field(
-        default=10,
+        default=15,
         metadata={"description": "How many result tags to preserve when returning assets"}
     )
 
