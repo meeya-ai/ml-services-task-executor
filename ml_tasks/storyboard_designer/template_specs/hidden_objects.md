@@ -1,73 +1,47 @@
-# 1. Core Structure & Gameplay Elements:
+### 1. Core Structure & Gameplay Elements:
 
-## Crisis as the Driving Force
-Each scenario should start with a **clear and immediate crisis** that forces the protagonist to act. The storyline should be **simple and direct**, without unnecessary complexity. Examples:
-- **Caught in the Act**: The protagonist walks in on their cheating partner—now they must gather proof.
-- **A Cryptic Message**: A mysterious letter arrives, hinting at a buried secret.
-- **The Stranger’s Visit**: A shadowy figure drops an object before disappearing.
-- **Murder Scene**: The protagonist has limited time to collect evidence before being caught.
+#### Crisis as the Driving Force
 
-## Timed Challenge
-- The player must **find three specific objects** or **make three correct choices** before the timer runs out.
-- The time constraint should have a clear reason (e.g., an intruder approaching, a countdown to discovery, a closing opportunity).
+Each scenario should start with a realistic **clear and immediate crisis** that forces the protagonist to act. The
+storyline should be **simple and direct**, without unnecessary complexity.
 
-## Two Possible Outcomes
-- **Success**: The right choices or objects lead to a positive resolution.
-- **Failure**: A single wrong move escalates the crisis, making things worse.
+#### Timed Challenge
 
----
+- The player must **find three specific objects** before the timer runs out.
+- The time constraint should have a clear reason (e.g., an intruder approaching, a countdown to discovery, a closing
+  opportunity).
 
-# 2. Challenge Types:
+### 2. Challenge:
 
-## Hidden Object Search
-- The player must locate **three key items**, each with a clear, logical purpose.
-- **Fake options** should appear useful but lead to failure.
-- **Objects should trigger small narrative moments** that add tension or reveal details.
+#### Hidden Object Search
 
-## Choice-Based Dilemmas
-- The player faces **three key decisions**, each with three options.
-- Only **one correct choice** allows progress; the wrong choices lead to failure.
+- The player can locate up to **three key items**, each with a clear, logical purpose that fits into the plot (decision
+  points). It must be very obvious why locating some/all of the items would resolve the crisis.
+- Tooltips, hands, or arrows should direct the user where to find the item.
 
-### Example Choice Flow
-1. **What to do with a suspicious letter?**
-   - ✅ *Read it* (reveals the next clue)
-   - ❌ *Burn it* (loses vital information)
-   - ❌ *Ignore it* (misses the opportunity)
+##### Variation: `collect_all`
 
-2. **Who to follow in a mysterious alley?**
-   - ✅ *The hooded figure* (leads to the next location)
-   - ❌ *The merchant* (a dead end)
-   - ❌ *No one* (misses the lead)
+- Should you choose to create an ad in this variation, the user must find **all three** objects before time runs out
+- The objects should be logical and realistic and together, achieve some goal established in the background
+- Example: woman must follow trail of clothes leading to cheating partner
 
-3. **Final decision:**
-   - ✅ *Unlock the hidden compartment* (finds the evidence)
-   - ❌ *Trust the stranger* (leads to betrayal)
-   - ❌ *Leave town* (failure)
+##### Variation: `pick_one`
+
+- The user has an option to use/select or not use/select each object they find, before the timer is up. Choosing any
+  object should lead to specific scene where the impacts of that choice are clear (prior to failure/win)
+- Example: user must pick an object in the room to defend themselves against an intruder.
+
+##### Deciding
+- Write explicitly about which variation you pick, specifying it in `thoughts`.
 
 ---
 
-# 3. Story & Ad Format:
+### 3. Story & Ad Format:
 
-## Background Setup
-- The scene should **immediately establish urgency** with dialogue or internal monologue.
-- Simple but effective genre-specific tropes should be used sparingly (e.g., **a bloodstained letter** in mystery, **a creaking floorboard** in suspense).
-
-## Challenge Section
-- The hidden-object or choice-based challenge should be **clearly defined**.
-- The purpose of each object or decision should be **intuitive and easy to grasp**.
-
-## Reactions & Consequences
-- **Failure dialogue should emphasize loss** (e.g., *"Too late. The evidence is gone."*).
-- **Success should feel satisfying** (e.g., *"You have the proof. Now, it's time to act."*).
-
-## Win/Lose Scenarios
-- **Win:** The protagonist **escapes, solves the case, or gains the upper hand**.
-- **Lose:** The worst possible consequence **plays out due to failure**.
-
----
-
-# 4. Sample Story Ideas:
-- **A rogue thief must pick the right allies in a city-wide crime war.**
-- **A noblewoman must uncover her fiancé’s secret before their wedding.**
-- **A journalist sneaks into an abandoned house to find three pieces of evidence before the cops arrive.**
-- **Home alone, a woman hears a noise—she must make the right moves to stop the intruder.**
+1. Background - 1-3 scenes establishing a clear crisis that motivates the hidden object search
+2. Search Scene - either "collect them all" or "pick one"
+3. Result Scene:
+    - `pick_one`: THREE scenes describing impact of specific choice. Each leads to one of win/failure.
+    - `collect_all`: one scene describing the impact of collecting all the objects
+4. Win Scene - if any choices lead to positive outcome (optional - all can lead to negative)
+5. Failure Scene - when user makes an incorrect choice (MUST BE THERE FOR ANY VARIATION)

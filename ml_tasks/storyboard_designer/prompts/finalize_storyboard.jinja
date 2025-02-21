@@ -1,0 +1,27 @@
+### Your next task:
+1. Brainstorm a Revised Storyboard (if necessary)
+- [IMPORTANT: If the existing storyboard is feasible, skip this step.]
+- Otherwise, reflect on the proposed storyboard and determine if revisions are needed.
+- Generate a structured revised storyboard using the known assets listed below.
+- For any scenes without asset queries (e.g. in the revised storyboard), leverage available assets to create a coherent narrative.
+- Ensure logical flow and consistency across all scenes.
+- Document your thoughts and reasoning for revisions in the thoughts field.
+
+2. Resolve Asset Queries (Scene by Scene)
+- For each scene, analyze the asset queries and cross-check with the revised storyboard (if applicable).
+- Select the most appropriate asset from the relevant asset group.
+- Clearly document the chosen asset in the thoughts field along with a brief justification.
+
+3. Finalize the Storyboard!
+
+---
+
+### Known Assets
+{% for _, qr in known_assets.items() -%}
+  {% for ag in qr.results -%}
+- **{{ ag.name }}**
+  {% for child in ag.children -%}
+  - {{ child.name }}: {{ child.tags | join(", ") }}
+  {% endfor -%}
+  {% endfor -%}
+{% endfor -%}

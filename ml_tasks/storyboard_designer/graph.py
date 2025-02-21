@@ -1,155 +1,411 @@
-from typing import Any, Dict, Literal, Optional, cast
+import asyncio
+import json
+from enum import auto, StrEnum
+from typing import Dict, Any, Literal
+from uuid import uuid4
 
-from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain_core.runnables import RunnableConfig
-from langgraph.constants import END, START
+from langgraph.constants import START, END
 from langgraph.graph import StateGraph
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.types import StreamWriter
 
-from ml_tasks.shared.models import AssetCategory, Storyboard
-from ml_tasks.shared.utils import load_chat_model, render_prompt
-from ml_tasks.storyboard_designer import prompts
+from ml_tasks.shared.logging_conf import logger
+from ml_tasks.shared.models import AssetCategory, AssetQuery, Asset, AssetGroup
+from ml_tasks.shared.utils import (
+    inject_config,
+    load_chat_model,
+    with_msg_phase,
+    remove_messages_phase,
+    format_raw_response,
+)
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
+from ml_tasks.storyboard_designer.file_retrievers import Prompt
+from ml_tasks.storyboard_designer.models import (
+    StoryboardPlan,
+    PendingStoryboardDraft,
+    StoryboardDraft,
+    FeasibilityAnalysis, QueryResult, StoryboardDraftScene, RewriteAnalysis, FinalStoryboard,
+)
 from ml_tasks.storyboard_designer.state import InputState, OutputState, State
-from ml_tasks.storyboard_designer.templates import TemplateManager
 from ml_tasks.storyboard_designer.tools import query_assets
+from ml_tasks.storyboard_designer.visualizer import Visualizer
 
 
-async def draft_storyboard(
-    state: State, *, config: Optional[RunnableConfig] = None
-) -> Dict[str, Any]:
-    configuration = AgentConfiguration.from_runnable_config(config)
-    p = render_prompt(
-        prompts.DRAFT_STORYBOARD_PLAN_SYSTEM_PROMPT,
-        pitch=state.user_prompt,
-        game_style=state.game_style,
-        length=state.ad_length_secs,
-        ad_requirements=TemplateManager(configuration).get_template(state.game_style),
-        asset_categories=AssetCategory.get_categories(state.game_style),
-    )
-    messages = [HumanMessage(content=p)] + state.messages
-    model = load_chat_model(configuration.writing_model).bind_tools([query_assets])
-    response = await model.ainvoke(messages)
-    return {"messages": [response]}
+class MessagePhase(StrEnum):
+    SYSTEM_PROMPT = auto()
+    DESIGN_PITCH = auto()
+    DRAFT_SCENES = auto()
+    GENERATE_QUERIES = auto()
+    INLINE_ASSETS = auto()
+    CHECK_FEASIBILITY = auto()
+    CHECK_REWRITE = auto()
+    REVISE_STORYBOARD = auto()
+    FINALIZE_STORYBOARD = auto()
 
 
-async def create_storyboard_plan(
-    state: State, *, config: Optional[RunnableConfig] = None
-) -> Dict[str, Any]:
-    configuration = AgentConfiguration.from_runnable_config(config)
-
-    if state.planning_steps >= configuration.max_planning_steps:
-        raise ValueError("Maximum planning steps reached")
-
-    template_manager = TemplateManager(configuration)
-    asset_categories = AssetCategory.get_categories(state.game_style)
-
-    p = render_prompt(
-        prompts.CREATE_STORYBOARD_PLAN_SYSTEM_PROMPT,
-        pitch=state.user_prompt,
-        game_style=state.game_style,
-        length=state.ad_length_secs,
-        ad_requirements=template_manager.get_template(state.game_style),
-        asset_categories=asset_categories,
-    )
-
-    messages = [HumanMessage(content=p)] + state.messages
-    model = load_chat_model(configuration.planning_model).bind_tools([query_assets])
-    response = await model.ainvoke(messages)
-    return {"messages": [response], "planning_steps": 1}
-
-
-def route_after_planning(
-    state: State, *, config: Optional[RunnableConfig] = None
-) -> Literal["create_storyboard_plan", "construct_storyboard"]:
+@inject_config(phase=MessagePhase.SYSTEM_PROMPT)
+async def init(state: State, config: RunnableConfig, **kwargs) -> Dict[str, Any]:
     """
-    Route the agent after planning the storyboard. It can either reflect on the plan or construct the storyboard.
-    :param state:
-    :param config:
-    :return:
+    Initialize the agent with a system prompt.
     """
-    last_message: BaseMessage = state.messages[-1]
-
-    print(last_message.tool_calls[-1])
-
-    if last_message.tool_calls and last_message.tool_calls[-1]["name"] == "query_assets":
-        return "create_storyboard_plan"
-    return "construct_storyboard"
-
-
-async def construct_storyboard(
-    state: State, *, config: Optional[RunnableConfig] = None
-) -> Dict[str, Any]:
-    configuration = AgentConfiguration.from_runnable_config(config)
-    p = render_prompt(
-        prompts.CONSTRUCT_STORYBOARD_SYSTEM_PROMPT,
-        length=state.ad_length_secs,
-    )
-    messages = [HumanMessage(p)] + state.messages
-    model = load_chat_model(configuration.writing_model).with_structured_output(Storyboard)
-    response = cast(Storyboard, await model.ainvoke(messages))
-    return {"storyboard": response}
-
-
-async def validate_storyboard_plan(
-    state: State, *, config: Optional[RunnableConfig] = None
-) -> Dict[str, Any]:
-    """Validates the storyboard plan for completeness and coherence."""
-    configuration = AgentConfiguration.from_runnable_config(config)
-
-    p = render_prompt(
-        prompts.VALIDATE_STORYBOARD_SYSTEM_PROMPT,
-        pitch=state.user_prompt,
-        game_style=state.game_style,
-        ad_requirements=TemplateManager(configuration).get_template(state.game_style),
+    logger.info("Executing node: init")
+    config = AgentConfiguration.from_runnable_config(config)
+    system_prompt: str = config.prompt_renderer.render(
+        Prompt.SYSTEM_PROMPT,
+        user_prompt=state.user_prompt,
+        category_name=state.game_style,
+        category_requirements=config.template_manager.get_template(state.game_style),
     )
 
-    messages = [HumanMessage(content=p)] + state.messages
-    model = load_chat_model(configuration.planning_model)
-    response = await model.ainvoke(messages)
-    return {"messages": [response], "validation_result": response.content}
+    system_prompt_message = SystemMessage(content=system_prompt)
+    logger.debug(f"Generated system prompt:\n{system_prompt}")
+    return {"messages": with_msg_phase([system_prompt_message], kwargs["phase"])}
 
 
-def route_after_validation(
-    state: State, *, config: Optional[RunnableConfig] = None
-) -> Literal["create_storyboard_plan", "construct_storyboard"]:
-    """Routes to either revision or construction based on validation results."""
-    last_message: BaseMessage = state.messages[-1]
-    validation_result = last_message.content
+@inject_config(model=AgentConfiguration.writing_model, phase=MessagePhase.DESIGN_PITCH)
+async def design_pitch(
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
+) -> Dict[str, Any]:
+    """
+    Generate a design pitch for the user.
+    """
+    writer({"status": "Generating design pitch"})
+    config = AgentConfiguration.from_runnable_config(config)
+    pitch_prompt: str = config.prompt_renderer.render(
+        Prompt.DESIGN_PITCH, pitch_variations=config.pitch_variations
+    )
 
-    # Route back to planning if validation failed
-    if "[STATUS=NEEDS_REVISION]" in validation_result:
-        return "create_storyboard_plan"
-    return "construct_storyboard"
+    new_messages = [HumanMessage(content=pitch_prompt)]
+    message_history = state.get_message_history(concat=new_messages)
+    model = load_chat_model(kwargs["model"])
+    new_messages.append(await model.ainvoke(message_history))
+    logger.debug(f"Generated pitch message:\n{new_messages[-1].content}")
+
+    return {"messages": with_msg_phase(new_messages, kwargs["phase"]), "pitches_generated": 1}
 
 
-# ... [rest of the existing functions remain the same]
+@inject_config(phase=MessagePhase.DRAFT_SCENES, model=AgentConfiguration.writing_model)
+async def draft_scenes(
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
+) -> Dict[str, Any]:
+    """
+    Draft scenes for the user.
+    """
+    writer({"status": "Drafting scenes for pitch..."})
+    config = AgentConfiguration.from_runnable_config(config)
+    scene_prompt: str = config.prompt_renderer.render(Prompt.DRAFT_SCENES)
+
+    new_messages = [HumanMessage(content=scene_prompt)]
+    message_history = state.get_message_history(concat=new_messages)
+    model = load_chat_model(kwargs["model"]).with_structured_output(
+        StoryboardPlan, include_raw=True
+    )
+    response = await model.ainvoke(message_history)
+
+    new_messages.append(format_raw_response(response["raw"], config.storyboard_message_style))
+
+    # Clean up pitch messages
+    return {"messages": with_msg_phase(new_messages, kwargs["phase"])}
+
+
+@inject_config(phase=MessagePhase.GENERATE_QUERIES, model=AgentConfiguration.planning_model)
+async def generate_queries(
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
+) -> Dict[str, Any]:
+    """
+    Generate queries for the user.
+    """
+    writer({"status": "Generating asset queries for the storyboard..."})
+    config = AgentConfiguration.from_runnable_config(config)
+    query_prompt: str = config.prompt_renderer.render(
+        Prompt.GENERATE_QUERIES, asset_categories=AssetCategory.get_categories(state.game_style)
+    )
+
+    new_msgs = [HumanMessage(content=query_prompt)]
+    message_history = state.get_message_history(concat=new_msgs)
+    model = load_chat_model(kwargs["model"]).with_structured_output(PendingStoryboardDraft)
+    response = await model.ainvoke(message_history)
+
+    # Clean up scene messages
+    removals = remove_messages_phase(state, MessagePhase.DRAFT_SCENES)
+
+    return {
+        "pending_storyboard_draft": response,
+        "messages": removals + with_msg_phase(new_msgs, kwargs["phase"]),
+    }
+
+
+def _gather_pending_assets(state: State) -> Dict[str, AssetQuery]:
+    """
+    Gather all pending asset queries from the state.
+    """
+    if not state.pending_storyboard_draft:
+        raise ValueError("No pending storyboard draft found in state")
+
+    asset_queries = {}
+    for scene in state.pending_storyboard_draft.scenes:
+        # Combine the background and all other assets for the scene.
+        for asset in [scene.background] + scene.assets:
+            # Assign a new id if one is not already present.
+            asset.id = asset.id or uuid4().hex
+
+            if asset.id in asset_queries:
+                existing = asset_queries[asset.id]
+                if existing.category != asset.category:
+                    raise ValueError(
+                        f"Asset query {asset.id} has a different category than the previous query"
+                    )
+                asset_queries[asset.id] = existing.merged_with(asset)
+            else:
+                asset_queries[asset.id] = asset
+
+    logger.info(f"Gathered {len(asset_queries)} asset queries from the pending storyboard draft")
+    return asset_queries
+
+
+@inject_config(phase=MessagePhase.INLINE_ASSETS)
+async def asset_semantic_search(
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
+) -> Dict[str, Any]:
+    """
+    Generate semantic search queries for each pending asset and return a mapping of asset ID to query result.
+    """
+    config = AgentConfiguration.from_runnable_config(config)
+    asset_queries = _gather_pending_assets(state)
+
+    # Create a mapping of asset ID to task
+    tasks = {
+        asset_id: asyncio.create_task(
+            query_assets.ainvoke(
+                input=dict(
+                    query=asset_query, max_results=config.max_asset_groups_returned, id=asset_id
+                )
+            )
+        )
+        for asset_id, asset_query in asset_queries.items()
+    }
+    logger.debug("Launching {} asset query tasks", len(tasks))
+    writer({"status": f"Finding {len(tasks)} Assets via Semantic Search.."})
+
+    results = {}
+    for asset_id, task in tasks.items():
+        results[asset_id] = await task
+
+    logger.debug("Received {} asset query results", len(results))
+    logger.debug("Results: {}", results)
+
+    inlined_storyboard = StoryboardDraft.from_pending(state.pending_storyboard_draft)
+    for scene in inlined_storyboard.scenes:
+        scene.background = results[scene.background.query.id]
+        scene.assets = [results[asset.query.id] for asset in scene.assets]
+
+    removed = remove_messages_phase(state, MessagePhase.INLINE_ASSETS)
+    return {
+        "messages": removed,
+        "known_assets": results,
+        "storyboard_draft": inlined_storyboard,
+    }
+
+
+def inlined_storyboard_msg(
+    inlined_storyboard: StoryboardDraft, config: AgentConfiguration
+) -> AIMessage:
+    """
+    Build an AIMessage containing the inlined storyboard draft in a compressed and readable format.
+
+    This function prunes extraneous information from the storyboard:
+      - For each asset group (found in QueryResult.results), only the asset group's name is kept,
+        and its confidence value is rounded (to 2 decimal places) if present.
+      - The asset group’s own tags and path are removed.
+      - For each child asset in an asset group, only the asset's name is retained along with its tags,
+        truncated to the first 10 tags.
+      - Parent tags (in AssetQuery or AssetGroup) are ignored.
+
+    The pruned data is then serialized to compact JSON (with no extra whitespace) and formatted
+    according to the storyboard message style from the configuration.
+    """
+
+    def prune_asset(asset: Asset) -> dict:
+        # Only include the asset's name and up to the first 10 tags.
+        return {
+            "name": asset.name,
+            "tags": asset.tags[:config.max_tags_kept_per_asset]
+        }
+
+    def prune_asset_group(asset_group: AssetGroup) -> dict:
+        # Omit the asset group’s path and tags, round confidence, and prune child assets.
+        return {
+            "name": asset_group.name,
+            "confidence": round(asset_group.confidence, 2) if asset_group.confidence is not None else None,
+            "children": [prune_asset(child) for child in asset_group.children]
+        }
+
+    def prune_query_result(qr: QueryResult) -> dict:
+        # Ignore the parent query (and its tags) and only include pruned asset groups.
+        return {
+            "results": [prune_asset_group(ag) for ag in qr.results]
+        }
+
+    def prune_scene(scene: StoryboardDraftScene) -> dict:
+        return {
+            "name": scene.name,
+            "description": scene.description,
+            "background": prune_query_result(scene.background) if scene.background else None,
+            "assets": [prune_query_result(a) for a in scene.assets],
+            "decision_points": scene.decision_points,
+            "dialogues": scene.dialogues,
+            "narration": scene.narration,
+        }
+
+    def prune_storyboard(sb: StoryboardDraft) -> dict:
+        return {
+            "name": sb.name,
+            "pitch": sb.pitch,
+            "scenes": [prune_scene(scene) for scene in sb.scenes]
+        }
+
+    pruned_storyboard = prune_storyboard(inlined_storyboard)
+    logger.info("Pruned storyboard: {}", pruned_storyboard)
+    # Serialize to a compact JSON string (minimizes extraneous whitespace)
+    storyboard_json = json.dumps(pruned_storyboard, separators=(',', ':'))
+    raw_message = AIMessage(content=storyboard_json)
+    return format_raw_response(raw_message, style=config.storyboard_message_style)
+
+
+@inject_config(phase=MessagePhase.CHECK_FEASIBILITY, model=AgentConfiguration.planning_model)
+async def check_feasibility(
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
+) -> Dict[str, Any]:
+    """
+    Check the feasibility of the storyboard draft.
+    """
+    writer({"status": "Checking feasibility of the storyboard..."})
+    config = AgentConfiguration.from_runnable_config(config)
+    feasibility_prompt: str = config.prompt_renderer.render(Prompt.CHECK_FEASIBILITY)
+
+    raw_storyboard = AIMessage(content=json.dumps(state.storyboard_draft.dict()))
+    inline_storyboard_msg = format_raw_response(
+        raw_storyboard, style=config.storyboard_message_style
+    )
+    new_msgs = [HumanMessage(content=feasibility_prompt), inline_storyboard_msg]
+    message_history = state.get_message_history(concat=new_msgs)
+    model = load_chat_model(kwargs["model"]).with_structured_output(
+        FeasibilityAnalysis, include_raw=True
+    )
+    response = await model.ainvoke(message_history)
+    if response["parsed"].is_feasible:
+        writer({"status": "Storyboard is feasible!"})
+    else:
+        writer({"status": "Storyboard is not feasible."})
+    new_msgs.append(format_raw_response(response["raw"], style=config.storyboard_message_style))
+
+    return {"messages": with_msg_phase(new_msgs, kwargs["phase"]),
+            "draft_feasibility": response['parsed']}
+
+
+@inject_config(phase=MessagePhase.CHECK_REWRITE, model=AgentConfiguration.planning_model)
+async def check_rewrite(state: State, config: RunnableConfig, writer: StreamWriter, **kwargs) -> Dict[str, Any]:
+    """
+    Rewrite the storyboard based on the feasibility check.
+    """
+    writer({"status": "Checking feasibility of the rewriting storyboard..."})
+    config = AgentConfiguration.from_runnable_config(config)
+    rewrite_prompt = config.prompt_renderer.render(Prompt.CHECK_REWRITE)
+
+    model = load_chat_model(kwargs['model']).with_structured_output(RewriteAnalysis, include_raw=True)
+    rewrite_prompt = [HumanMessage(content=rewrite_prompt)]
+    message_history = state.get_message_history(concat=rewrite_prompt)
+    rewrite_analysis = await model.ainvoke(message_history)
+    new_messages = [format_raw_response(rewrite_analysis['raw'], style=config.storyboard_message_style)]
+
+    if rewrite_analysis['parsed'].is_feasible:
+        writer({"status": "Rewriting storyboard is feasible!"})
+    else:
+        writer({"status": "Rewriting storyboard is not feasible."})
+    return {
+        "rewrite_feasibility": rewrite_analysis['parsed'],
+        "messages": new_messages
+    }
+
+
+@inject_config(phase=MessagePhase.FINALIZE_STORYBOARD, model=AgentConfiguration.planning_model)
+async def finalize_storyboard(state: State, config: RunnableConfig, writer: StreamWriter, **kwargs) -> Dict[str, Any]:
+    """
+    Finalize the storyboard.
+    """
+    writer({"status": "Finalizing the storyboard..."})
+    config = AgentConfiguration.from_runnable_config(config)
+    finalize_prompt = config.prompt_renderer.render(
+        Prompt.FINALIZE_STORYBOARD,
+        known_assets=state.known_assets,
+    )
+
+    model = load_chat_model(kwargs['model']).with_structured_output(FinalStoryboard)
+    new_messages = [HumanMessage(content=finalize_prompt)]
+    message_history = state.get_message_history(concat=new_messages)
+    storyboard = await model.ainvoke(message_history)
+
+    return {
+        "storyboard": storyboard.storyboard,
+    }
+
+
+async def visualize_storyboard(state: State, config: RunnableConfig, writer: StreamWriter) -> Dict[str, Any]:
+    """
+    Visualize the storyboard.
+    """
+    writer({"status": "Visualizing the storyboard..."})
+    config = AgentConfiguration.from_runnable_config(config)
+    visualizer = Visualizer(state.storyboard, config)
+    url = visualizer.visualize()
+    return {"mood_board_url": url}
+
+
+async def route_after_feasibility_check(
+    state: State
+) -> Literal['check_rewrite', 'finalize_storyboard']:
+    """
+    Route the graph based on the feasibility check.
+    """
+    if not state.draft_feasibility.is_feasible:
+        logger.info("Storyboard is not feasible, routing to design pitch to try again")
+        return "check_rewrite"
+
+    logger.info("Storyboard is feasible, routing to finalize storyboard")
+    return "finalize_storyboard"
+
+
+async def route_after_rewrite_check(
+    state: State
+) -> Literal['design_pitch', 'finalize_storyboard']:
+    """
+    Route the graph based on the rewrite check.
+    """
+    if state.rewrite_feasibility.is_feasible:
+        return "finalize_storyboard"
+    return "design_pitch"
+
 
 workflow = StateGraph(State, input=InputState, output=OutputState, config_schema=AgentConfiguration)
+workflow.add_node(init)
+workflow.add_node(design_pitch)
+workflow.add_node(draft_scenes)
+workflow.add_node(generate_queries)
+workflow.add_node(asset_semantic_search)
+workflow.add_node(check_feasibility)
+workflow.add_node(check_rewrite)
+workflow.add_node(finalize_storyboard)
+workflow.add_node(visualize_storyboard)
 
-# Add all nodes
-workflow.add_node(draft_storyboard)
-workflow.add_node(create_storyboard_plan)
-workflow.add_node(validate_storyboard_plan)
-workflow.add_node(construct_storyboard)
-workflow.add_node("query_assets_tool", ToolNode(tools=[query_assets]))
-
-# Connect the graph
-workflow.add_edge(START, "draft_storyboard")
-workflow.add_edge("query_assets_tool", "create_storyboard_plan")
-
-# Add conditional edges for the planning phase
-workflow.add_conditional_edges(
-    "draft_storyboard",
-    tools_condition,
-    {"tools": "query_assets_tool", END: "create_storyboard_plan"},
-)
-workflow.add_conditional_edges(
-    "create_storyboard_plan",
-    tools_condition,
-    {"tools": "query_assets_tool", END: "create_storyboard_plan"},
-)
-
-workflow.add_edge("construct_storyboard", END)
-
+workflow.add_edge(START, "init")
+workflow.add_edge("init", "design_pitch")
+workflow.add_edge("design_pitch", "draft_scenes")
+workflow.add_edge("draft_scenes", "generate_queries")
+workflow.add_edge("generate_queries", "asset_semantic_search")
+workflow.add_edge("asset_semantic_search", "check_feasibility")
+workflow.add_conditional_edges("check_feasibility", route_after_feasibility_check)
+workflow.add_conditional_edges("check_rewrite", route_after_rewrite_check)
+workflow.add_edge("finalize_storyboard", "visualize_storyboard")
+workflow.add_edge("visualize_storyboard", END)
 graph = workflow.compile(name="StoryboardDesigner")

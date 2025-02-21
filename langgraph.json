@@ -1,14 +1,19 @@
 {
-  "dockerfile_lines": [],
-  "graphs": {
-    "storyboard_designer": "./ml_tasks/storyboard_designer/graph.py:graph"
-  },
-  "env": [
-    "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY"
-  ],
-  "python_version": "3.12",
-  "dependencies": [
-    "."
-  ]
+    "dockerfile_lines": [
+        "RUN apt-get -y update && apt-get install -y graphviz awscli",
+        "RUN mkdir /assets && aws s3 cp --recursive s3://meeya-choices-assets-cleaned ./assets"
+    ],
+    "graphs": {
+        "storyboard_designer": "./ml_tasks/storyboard_designer/graph.py:graph"
+    },
+    "env": [
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "AWS_SESSION_TOKEN",
+        "OPENAI_API_KEY"
+    ],
+    "python_version": "3.12",
+    "dependencies": [
+        "."
+    ]
 }
