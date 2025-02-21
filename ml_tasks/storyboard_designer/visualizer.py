@@ -61,12 +61,8 @@ class Visualizer:
                 asset_path = os.path.join(DATA_PATH, asset.category, asset.name)
             else:
                 asset_path = os.path.join(DATA_PATH, asset.category, asset.name, asset.child_name)
-            try:
-                img = Image.open(asset_path)
-                img = img.convert('RGB')
-            except Exception as e:
-                # Create a placeholder if image cannot be loaded
-                img = Image.new('RGB', (cell_width, cell_height), 'gray')
+            img = Image.open(asset_path)
+            img = img.convert('RGB')
 
             # Resize the asset to fit within the cell (leaving some padding)
             padding = 10
