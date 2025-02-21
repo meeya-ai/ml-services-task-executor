@@ -246,3 +246,10 @@ class Storyboard(BaseModel):
         Convert the storyboard to a YAML string.
         """
         return json.dumps(self.dict(), indent=2)
+
+
+class StoryboardWithVisualization(Storyboard):
+    """
+    A storyboard with a visualization.
+    """
+    s3_url: str = Field(..., description="The S3 URL to the storyboard visualization.")

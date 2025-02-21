@@ -62,6 +62,12 @@ class AgentConfiguration(BaseConfiguration):
         metadata={"description": "Whether to use a persistent planning context across nodes"}
     )
 
+    # Storyboard
+    s3_storyboard_bucket: str = field(
+        default="storyboard-designer",
+        metadata={"description": "The S3 bucket to store the storyboard in"}
+    )
+
     @property
     def template_manager(self):
         return TemplateManager(self)

@@ -40,6 +40,7 @@ matplotlib = "^3.10.0"
 sentence-transformers = "^3.4.1"
 singleton-decorator = "^1.0.0"
 loguru = "^0.7.3"
+boto3 = "^1.36.25"
 
 [tool.poetry.extras]
 test = [
