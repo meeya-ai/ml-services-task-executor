@@ -1,0 +1,134 @@
+{
+  "storyboard": {
+    "name": "30s Playable Ad: Broken Spaceship Window",
+    "final": true,
+    "thoughts": [
+      "We selected the 'collect_all' variation as detailed in the creative guidelines. The ad begins with a clear disaster—a broken spaceship window causing an immediate risk of decompression. The player is tasked with collecting three key repair items (a hammer, an axe used as a welding tool substitute, and ropes to secure components) before the timer expires.",
+      "Each scene is built with fully integrated assets:",
+      "• The Crisis scene uses the INT_SCI_FI_CONTROL_CENTRE_NIGHT.jpg background and an AI alert character (across_the_void_biodroid).",
+      "• The Search and Repair scene employs the INT_SCI_FI_TRANSPORTER_ROOM_DAY.jpg background. It features the tooltip UI (theme_anime_3.png) and includes necessary repair items: img_menu_item_stylized_tool_hammer_construction_generic-v01.png, img_menu_item_stylized_ax_wood_generic-v01.png, and bondage_rops.png. The protagonist (portrait_romance_female_white_tough_boss_casual-v01, represented with FACE_HAPPY.png) is clearly shown.",
+      "• The Failure and Success scenes clearly follow the challenge outcomes, using INT_SCI_FI_TRANSPORTER_ROOM_DAY.jpg again for failure (with red alerts indicating decompression) and INT_SCI_FI_CHAMBER_DAY.jpg for success.",
+      "All required assets for backgrounds, characters, items, and UI elements are included and verified. The narrative remains coherent, engaging, and adheres to both the creative guidelines and the game pitch, emphasizing a realistic crisis aboard a broken spaceship.",
+      "Since no additional asset queries are needed and the storyboard fulfills all criteria, the final flag is set to true."
+    ],
+    "description": "A high-stakes 30-second playable ad set aboard a spaceship in crisis. The player must quickly locate and collect three essential repair items to fix a broken window, preventing catastrophic decompression.",
+    "scenes": [
+      {
+        "name": "Crisis: Window Damage Alert",
+        "outgoing_scenes": [
+          "Search and Repair"
+        ],
+        "description": "Inside a futuristic control center, alarms and flickering lights signal an urgent crisis: a broken spaceship window threatens decompression.",
+        "asset_queries": [],
+        "dialogues": [
+          {
+            "character": "AI Voice",
+            "text": "Attention crew! Immediate danger. Window breach detected in the transporter room."
+          }
+        ],
+        "narration": "Alarms are blaring as the spaceship's control center becomes the stage for a life-or-death crisis.",
+        "comments": "This scene quickly establishes the stakes and the need for immediate action.",
+        "verified_assets": [
+          {
+            "name": "INT_SCI_FI_CONTROL_CENTRE",
+            "child_name": "INT_SCI_FI_CONTROL_CENTRE_NIGHT.jpg",
+            "confidence": 0.826
+          },
+          {
+            "name": "across_the_void_biodroid",
+            "child_name": "robot_loveable-neutral.png",
+            "confidence": 0.616
+          }
+        ]
+      },
+      {
+        "name": "Search and Repair",
+        "outgoing_scenes": [
+          "Failure Scene",
+          "Success Scene"
+        ],
+        "description": "The determined protagonist rushes through a futuristic spaceship interior to locate three vital repair items. On-screen tooltips highlight the hammer, axe, and rope, guiding the player to each item before time runs out.",
+        "asset_queries": [],
+        "dialogues": [],
+        "narration": "Every second counts in this race against time. The UI icons and tooltips (theme_anime_3.png) make it clear where to find each tool necessary for the repair.",
+        "comments": "This 'collect_all' challenge requires the player to gather all three items to fix the breach and avert disaster.",
+        "verified_assets": [
+          {
+            "name": "INT_SCI_FI_TRANSPORTER_ROOM",
+            "child_name": "INT_SCI_FI_TRANSPORTER_ROOM_DAY.jpg",
+            "confidence": 0.85
+          },
+          {
+            "name": "img_menu_item_stylized_tool_hammer_construction_generic-v01.png",
+            "child_name": "img_menu_item_stylized_tool_hammer_construction_generic-v01.png",
+            "confidence": 0.592
+          },
+          {
+            "name": "img_menu_item_stylized_ax_wood_generic-v01.png",
+            "child_name": "img_menu_item_stylized_ax_wood_generic-v01.png",
+            "confidence": 0.555
+          },
+          {
+            "name": "bondage_rops.png",
+            "child_name": "bondage_rops.png",
+            "confidence": 0.596
+          },
+          {
+            "name": "theme_anime_3.png",
+            "child_name": "theme_anime_3.png",
+            "confidence": 0.517
+          },
+          {
+            "name": "portrait_romance_female_white_tough_boss_casual-v01",
+            "child_name": "FACE_HAPPY.png",
+            "confidence": 0.591
+          }
+        ]
+      },
+      {
+        "name": "Failure Scene",
+        "outgoing_scenes": [],
+        "description": "With the timer expiring before all items are collected, the spaceship’s alarms intensify. Red warning lights and emergency signals underscore the onset of decompression as the repair remains incomplete.",
+        "asset_queries": [],
+        "dialogues": [
+          {
+            "character": "AI Voice",
+            "text": "Warning! Decompression process initiated. Crew, evacuate immediately."
+          }
+        ],
+        "narration": "The failure to secure all tools in time results in a catastrophic system shutdown, leaving the crew facing inevitable disaster.",
+        "comments": "Emphasizes the dire consequences of failing the challenge, reinforcing the urgency of the mission.",
+        "verified_assets": [
+          {
+            "name": "INT_SCI_FI_TRANSPORTER_ROOM",
+            "child_name": "INT_SCI_FI_TRANSPORTER_ROOM_DAY.jpg",
+            "confidence": 0.773
+          }
+        ]
+      },
+      {
+        "name": "Success Scene",
+        "outgoing_scenes": [],
+        "description": "After the player successfully collects all three repair items, the protagonist fixes the broken window just in time. The spaceship interior returns to calm with emergency alerts deactivating as system stability is restored.",
+        "asset_queries": [],
+        "dialogues": [
+          {
+            "character": "AI Voice",
+            "text": "Window repair successful. All systems stabilized. Excellent work, crew!"
+          }
+        ],
+        "narration": "Relief sets in as the successful repair averts disaster, offering hope and triumph in the face of crisis.",
+        "comments": "The final positive outcome provides a satisfying conclusion and reinforces the player's competence in overcoming the crisis.",
+        "verified_assets": [
+          {
+            "name": "INT_SCI_FI_CHAMBER",
+            "child_name": "INT_SCI_FI_CHAMBER_DAY.jpg",
+            "confidence": 0.781
+          }
+        ]
+      }
+    ]
+  },
+  "pending_queries": [],
+  "validation_loop": true
+}

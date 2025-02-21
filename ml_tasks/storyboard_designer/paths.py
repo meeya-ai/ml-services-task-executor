@@ -1,0 +1,1 @@
+DATA_PATH="/Users/yolandaw/Desktop/2024WN/Meeya-code/meeya-choices-assets-clean"
