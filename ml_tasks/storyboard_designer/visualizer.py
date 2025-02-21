@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from ml_tasks.shared.models import Storyboard, StoryboardScene
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
 
-DATA_PATH = '/assets'
+DATA_PATH = 'choices-assets-categorized-v2'
 
 
 class Visualizer:
