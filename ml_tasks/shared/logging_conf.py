@@ -9,12 +9,7 @@ from rich.logging import RichHandler
 
 DEBUG = environ.get("DEBUG", "true").lower() == "true"
 
-PRODUCTION_FORMAT = (
-    "{time:YYYY-MM-DD HH:mm:ss} | "
-    "{level} | "
-    "{file}:{line} | "
-    "{message}"
-)
+PRODUCTION_FORMAT = "{time:YYYY-MM-DD HH:mm:ss} | " "{level} | " "{file}:{line} | " "{message}"
 
 # Global logger instance we can import in other modules
 logger = loguru_logger.bind(request_id=None, method=None)
@@ -58,7 +53,7 @@ class Logger:
     def rich_handler():
         class CustomHandler(RichHandler):
             def handle(self, record):
-                record.msg = record.msg.replace('[', '\\[')
+                record.msg = record.msg.replace("[", "\\[")
                 super().handle(record)
 
         return CustomHandler(markup=True, rich_tracebacks=True, omit_repeated_times=False)
@@ -73,17 +68,9 @@ class Logger:
 
         # Production Logging Configuration
         if not DEBUG:
-            loguru_logger.add(
-                stdout,
-                format=PRODUCTION_FORMAT,
-                level="INFO"
-            )
+            loguru_logger.add(stdout, format=PRODUCTION_FORMAT, level="INFO")
         else:
-            loguru_logger.add(
-                self.rich_handler(),
-                level="DEBUG",
-                format="{message}"
-            )
+            loguru_logger.add(self.rich_handler(), level="DEBUG", format="{message}")
 
         logging.basicConfig(handlers=[InterceptHandler()], level=logging.DEBUG)
 

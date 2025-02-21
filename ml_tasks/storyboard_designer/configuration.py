@@ -45,23 +45,34 @@ class AgentConfiguration(BaseConfiguration):
     # Execution
     pitch_variations: int = field(
         default=5,
-        metadata={"description": "The number of pitches to generate before the model decides the best one"},
+        metadata={
+            "description": "The number of pitches to generate before the model decides the best one"
+        },
     )
 
-    storyboard_message_style: Literal['json', 'yaml'] = field(
-        default='json',
-        metadata={"description": "The style to use for raw storyboard message rendering"}
+    storyboard_message_style: Literal["json", "yaml"] = field(
+        default="json",
+        metadata={"description": "The style to use for raw storyboard message rendering"},
     )
 
-    max_asset_groups_returned = field(
+    max_asset_groups_returned: int = field(
         default=2,
-        metadata={"description": "The maximum number of asset groups to return from an asset query"}
+        metadata={
+            "description": "The maximum number of asset groups to return from an asset query"
+        },
+    )
+
+    max_tags_kept_per_asset: int = field(
+        default=8,
+        metadata={
+            "description": "The maximum number of tags to use for each asset"
+        },
     )
 
     # Storyboard
     s3_storyboard_bucket: str = field(
         default="storyboard-designer",
-        metadata={"description": "The S3 bucket to store the storyboard in"}
+        metadata={"description": "The S3 bucket to store the storyboard in"},
     )
 
     @property

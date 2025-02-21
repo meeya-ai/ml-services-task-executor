@@ -15,6 +15,7 @@ from ml_tasks.storyboard_designer.state import State
 def inject_config(**config):
     def decorator(func):
         if asyncio.iscoroutinefunction(func):
+
             @wraps(func)
             async def async_wrapper(*args, **kwargs):
                 merged_kwargs = {**config, **kwargs}
@@ -22,6 +23,7 @@ def inject_config(**config):
 
             return async_wrapper
         else:
+
             @wraps(func)
             def sync_wrapper(*args, **kwargs):
                 merged_kwargs = {**config, **kwargs}
@@ -57,14 +59,11 @@ def remove_messages_phase(state: State, target_name: str) -> List[RemoveMessage]
     Returns:
         dict: An update to the state containing a list of RemoveMessage instructions.
     """
-    removals = [
-        RemoveMessage(id=msg.id)
-        for msg in state.messages if msg.name == target_name
-    ]
+    removals = [RemoveMessage(id=msg.id) for msg in state.messages if msg.name == target_name]
     return removals
 
 
-def format_raw_response(response: AIMessage, style: Literal['json', 'yaml'] = 'json') -> AIMessage:
+def format_raw_response(response: AIMessage, style: Literal["json", "yaml"] = "json") -> AIMessage:
     """
     Formats a raw response into an AIMessage.
     :param response: The raw response.
@@ -73,9 +72,9 @@ def format_raw_response(response: AIMessage, style: Literal['json', 'yaml'] = 'j
     """
     parsed = json.loads(response.content)
 
-    if style == 'json':
-        content = json.dumps(parsed, indent='\t', separators=(',', ': '))
-    elif style == 'yaml':
+    if style == "json":
+        content = json.dumps(parsed, indent="\t", separators=(",", ": "))
+    elif style == "yaml":
         content = yaml.dump(parsed, indent=2)
     else:
         raise ValueError(f"Unsupported format: {format}")

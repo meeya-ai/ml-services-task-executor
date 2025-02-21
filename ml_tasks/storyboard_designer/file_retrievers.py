@@ -10,6 +10,9 @@ class Prompt(StrEnum):
     DESIGN_PITCH = auto()
     DRAFT_SCENES = auto()
     GENERATE_QUERIES = auto()
+    CHECK_FEASIBILITY = auto()
+    CHECK_REWRITE = auto()
+    FINALIZE_STORYBOARD = auto()
 
 
 @singleton

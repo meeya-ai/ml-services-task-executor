@@ -1,12 +1,15 @@
 {
-  "dockerfile_lines": [],
+  "dockerfile_lines": [
+    "RUN apt-get -y update && apt-get install -y graphviz"
+  ],
   "graphs": {
     "storyboard_designer": "./ml_tasks/storyboard_designer/graph.py:graph"
   },
   "env": [
-    "OPENAI_API_KEY",
-    "ANTHROPIC_API_KEY",
-    "LANGSMITH_API_KEY"
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+    "OPENAI_API_KEY"
   ],
   "python_version": "3.12",
   "dependencies": [

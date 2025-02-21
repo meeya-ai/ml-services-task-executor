@@ -10,13 +10,13 @@ Here are some themes that work well:
 All of these background scenes should be engaging, incorporate characters where possible, and motivate the dress up scene well.
 
 #### Challenge
-- The user must pick the `still_character` outfit variation (from 3-5) that best suits the situation proposed in the background.
+- The user must pick the `still_character` outfit variation that best suits the situation proposed in the background. Include diverse outfit tags.
   - Take a close look at the outfit tags to make sure the outfit is appropriate.
 - Choosing incorrectly leads to a decision screen explaining why that outfit was inappropriate.
 - Choosing correctly explains the positive outcome associated with the user's decision. Only one outfit is "correct."
 
 #### Asset Categories
-- For the protagonist, query a `still_character`. The character, unles otherwise specified, should have typical, genre agnostic clothing.
+- For the protagonist, query 1 `still_character`.
 - Still character must have at least 3 OUTFIT variations, not just facial expressions that are appropriate for the situation specified. Should have large contrast between outfit types.
 - Auxiliary characters can be still or modifiable
 - No accessories are needed - outfits are fully represented by still character variations.

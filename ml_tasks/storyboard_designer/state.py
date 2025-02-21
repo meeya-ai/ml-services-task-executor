@@ -3,15 +3,17 @@
 State is the interface between the graph and end user as well as the
 data model used internally by the graph.
 """
+
 import operator
 from dataclasses import dataclass, field
-from typing import Annotated, List, Optional
+from typing import Annotated, List, Optional, Dict
 
 from langchain_core.messages import BaseMessage, AIMessage
 from langgraph.graph import add_messages
 
 from ml_tasks.shared.models import Storyboard, TemplateName, AssetGroup, AssetQuery
-from ml_tasks.storyboard_designer.models import QueryResult, PendingStoryboardDraft
+from ml_tasks.storyboard_designer.models import QueryResult, PendingStoryboardDraft, StoryboardDraft, \
+    FeasibilityAnalysis, RewriteAnalysis, FinalStoryboard
 
 
 @dataclass(kw_only=True)
@@ -36,6 +38,12 @@ class State(InputState):
     """The number of planning steps that have been executed"""
 
     pending_storyboard_draft: Optional[PendingStoryboardDraft] = None
+    storyboard_draft: Optional[StoryboardDraft] = None
+    draft_feasibility: Optional[FeasibilityAnalysis] = None
+    rewrite_feasibility: Optional[RewriteAnalysis] = None
+    storyboard: Optional[Storyboard] = None
+    mood_board_url: Optional[str] = None
+    known_assets: Dict[str, QueryResult] = field(default_factory=dict)
 
     def get_message_history(self, *, concat: List[BaseMessage]) -> List[BaseMessage]:
         """Add messages to the state."""
@@ -51,3 +59,4 @@ class OutputState:
     """
 
     storyboard: Storyboard
+    mood_board_url: str
