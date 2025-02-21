@@ -1,13 +1,14 @@
 import asyncio
 import json
 from enum import auto, StrEnum
-from typing import Dict, Any, Optional, Literal
+from typing import Dict, Any, Literal
 from uuid import uuid4
 
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.constants import START, END
 from langgraph.graph import StateGraph
+from langgraph.types import StreamWriter
 
 from ml_tasks.shared.logging_conf import logger
 from ml_tasks.shared.models import AssetCategory, AssetQuery, Asset, AssetGroup
@@ -18,7 +19,6 @@ from ml_tasks.shared.utils import (
     remove_messages_phase,
     format_raw_response,
 )
-from ml_tasks.storyboard_designer.tools import query_assets
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
 from ml_tasks.storyboard_designer.file_retrievers import Prompt
 from ml_tasks.storyboard_designer.models import (
@@ -28,6 +28,7 @@ from ml_tasks.storyboard_designer.models import (
     FeasibilityAnalysis, QueryResult, StoryboardDraftScene, RewriteAnalysis, FinalStoryboard,
 )
 from ml_tasks.storyboard_designer.state import InputState, OutputState, State
+from ml_tasks.storyboard_designer.tools import query_assets
 from ml_tasks.storyboard_designer.visualizer import Visualizer
 
 
@@ -44,7 +45,7 @@ class MessagePhase(StrEnum):
 
 
 @inject_config(phase=MessagePhase.SYSTEM_PROMPT)
-async def init(state: State, config: Optional[RunnableConfig] = None, **kwargs) -> Dict[str, Any]:
+async def init(state: State, config: RunnableConfig, **kwargs) -> Dict[str, Any]:
     """
     Initialize the agent with a system prompt.
     """
@@ -64,11 +65,12 @@ async def init(state: State, config: Optional[RunnableConfig] = None, **kwargs) 
 
 @inject_config(model=AgentConfiguration.writing_model, phase=MessagePhase.DESIGN_PITCH)
 async def design_pitch(
-    state: State, config: Optional[RunnableConfig] = None, **kwargs
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
 ) -> Dict[str, Any]:
     """
     Generate a design pitch for the user.
     """
+    writer({"status": "Generating design pitch"})
     config = AgentConfiguration.from_runnable_config(config)
     pitch_prompt: str = config.prompt_renderer.render(
         Prompt.DESIGN_PITCH, pitch_variations=config.pitch_variations
@@ -85,11 +87,12 @@ async def design_pitch(
 
 @inject_config(phase=MessagePhase.DRAFT_SCENES, model=AgentConfiguration.writing_model)
 async def draft_scenes(
-    state: State, config: Optional[RunnableConfig] = None, **kwargs
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
 ) -> Dict[str, Any]:
     """
     Draft scenes for the user.
     """
+    writer({"status": "Drafting scenes for pitch..."})
     config = AgentConfiguration.from_runnable_config(config)
     scene_prompt: str = config.prompt_renderer.render(Prompt.DRAFT_SCENES)
 
@@ -108,11 +111,12 @@ async def draft_scenes(
 
 @inject_config(phase=MessagePhase.GENERATE_QUERIES, model=AgentConfiguration.planning_model)
 async def generate_queries(
-    state: State, config: Optional[RunnableConfig] = None, **kwargs
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
 ) -> Dict[str, Any]:
     """
     Generate queries for the user.
     """
+    writer({"status": "Generating asset queries for the storyboard..."})
     config = AgentConfiguration.from_runnable_config(config)
     query_prompt: str = config.prompt_renderer.render(
         Prompt.GENERATE_QUERIES, asset_categories=AssetCategory.get_categories(state.game_style)
@@ -162,7 +166,7 @@ def _gather_pending_assets(state: State) -> Dict[str, AssetQuery]:
 
 @inject_config(phase=MessagePhase.INLINE_ASSETS)
 async def asset_semantic_search(
-    state: State, config: Optional[RunnableConfig] = None, **kwargs
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
 ) -> Dict[str, Any]:
     """
     Generate semantic search queries for each pending asset and return a mapping of asset ID to query result.
@@ -182,6 +186,7 @@ async def asset_semantic_search(
         for asset_id, asset_query in asset_queries.items()
     }
     logger.debug("Launching {} asset query tasks", len(tasks))
+    writer({"status": f"Finding {len(tasks)} Assets via Semantic Search.."})
 
     results = {}
     for asset_id, task in tasks.items():
@@ -270,11 +275,12 @@ def inlined_storyboard_msg(
 
 @inject_config(phase=MessagePhase.CHECK_FEASIBILITY, model=AgentConfiguration.planning_model)
 async def check_feasibility(
-    state: State, config: Optional[RunnableConfig] = None, **kwargs
+    state: State, config: RunnableConfig, writer: StreamWriter, **kwargs
 ) -> Dict[str, Any]:
     """
     Check the feasibility of the storyboard draft.
     """
+    writer({"status": "Checking feasibility of the storyboard..."})
     config = AgentConfiguration.from_runnable_config(config)
     feasibility_prompt: str = config.prompt_renderer.render(Prompt.CHECK_FEASIBILITY)
 
@@ -288,6 +294,10 @@ async def check_feasibility(
         FeasibilityAnalysis, include_raw=True
     )
     response = await model.ainvoke(message_history)
+    if response["parsed"].is_feasible:
+        writer({"status": "Storyboard is feasible!"})
+    else:
+        writer({"status": "Storyboard is not feasible."})
     new_msgs.append(format_raw_response(response["raw"], style=config.storyboard_message_style))
 
     return {"messages": with_msg_phase(new_msgs, kwargs["phase"]),
@@ -295,10 +305,11 @@ async def check_feasibility(
 
 
 @inject_config(phase=MessagePhase.CHECK_REWRITE, model=AgentConfiguration.planning_model)
-async def check_rewrite(state: State, config: RunnableConfig, **kwargs) -> Dict[str, Any]:
+async def check_rewrite(state: State, config: RunnableConfig, writer: StreamWriter, **kwargs) -> Dict[str, Any]:
     """
     Rewrite the storyboard based on the feasibility check.
     """
+    writer({"status": "Checking feasibility of the rewriting storyboard..."})
     config = AgentConfiguration.from_runnable_config(config)
     rewrite_prompt = config.prompt_renderer.render(Prompt.CHECK_REWRITE)
 
@@ -308,6 +319,10 @@ async def check_rewrite(state: State, config: RunnableConfig, **kwargs) -> Dict[
     rewrite_analysis = await model.ainvoke(message_history)
     new_messages = [format_raw_response(rewrite_analysis['raw'], style=config.storyboard_message_style)]
 
+    if rewrite_analysis['parsed'].is_feasible:
+        writer({"status": "Rewriting storyboard is feasible!"})
+    else:
+        writer({"status": "Rewriting storyboard is not feasible."})
     return {
         "rewrite_feasibility": rewrite_analysis['parsed'],
         "messages": new_messages
@@ -315,10 +330,11 @@ async def check_rewrite(state: State, config: RunnableConfig, **kwargs) -> Dict[
 
 
 @inject_config(phase=MessagePhase.FINALIZE_STORYBOARD, model=AgentConfiguration.planning_model)
-async def finalize_storyboard(state: State, config: RunnableConfig, **kwargs) -> Dict[str, Any]:
+async def finalize_storyboard(state: State, config: RunnableConfig, writer: StreamWriter, **kwargs) -> Dict[str, Any]:
     """
     Finalize the storyboard.
     """
+    writer({"status": "Finalizing the storyboard..."})
     config = AgentConfiguration.from_runnable_config(config)
     finalize_prompt = config.prompt_renderer.render(
         Prompt.FINALIZE_STORYBOARD,
@@ -335,10 +351,11 @@ async def finalize_storyboard(state: State, config: RunnableConfig, **kwargs) ->
     }
 
 
-async def visualize_storyboard(state: State, config: RunnableConfig) -> Dict[str, Any]:
+async def visualize_storyboard(state: State, config: RunnableConfig, writer: StreamWriter) -> Dict[str, Any]:
     """
     Visualize the storyboard.
     """
+    writer({"status": "Visualizing the storyboard..."})
     config = AgentConfiguration.from_runnable_config(config)
     visualizer = Visualizer(state.storyboard, config)
     url = visualizer.visualize()
