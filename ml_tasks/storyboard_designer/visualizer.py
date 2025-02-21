@@ -8,7 +8,7 @@ import boto3
 import graphviz
 from PIL import Image, ImageDraw, ImageFont
 
-from ml_tasks.shared.models import Storyboard, StoryboardScene
+from ml_tasks.shared.models import Storyboard, StoryboardScene, AssetRef, SceneDialog
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
 
 DATA_PATH = '/assets'
@@ -61,12 +61,8 @@ class Visualizer:
                 asset_path = os.path.join(DATA_PATH, asset.category, asset.name)
             else:
                 asset_path = os.path.join(DATA_PATH, asset.category, asset.name, asset.child_name)
-            try:
-                img = Image.open(asset_path)
-                img = img.convert('RGB')
-            except Exception as e:
-                # Create a placeholder if image cannot be loaded
-                img = Image.new('RGB', (cell_width, cell_height), 'gray')
+            img = Image.open(asset_path)
+            img = img.convert('RGB')
 
             # Resize the asset to fit within the cell (leaving some padding)
             padding = 10
@@ -87,48 +83,91 @@ class Visualizer:
 
         return grid_image
 
-    def create_scene_node(self, scene: StoryboardScene) -> Tuple[str, str]:
-        """
-        Creates an image for a scene node with a styled header and asset grid.
-        Returns the scene name and the file path of the generated image.
-        """
-        # Header configuration for the scene title
+    def create_scene_node(self, scene: StoryboardScene) -> Tuple[str, bytes]:
+        """Creates an image for a scene node with title, asset grid, and text content."""
+        # Header configuration
         header_height = 60
-        header_bg_color = (173, 216, 230)  # A light blue shade
-
-        # Generate the asset grid first so we know its height
+        header_bg_color = (173, 216, 230)  # Light blue
+        
+        # Generate the asset grid first
         asset_grid = self.create_asset_grid(scene)
-        total_height = header_height + asset_grid.height
-        node_img = Image.new('RGB', (800, total_height), 'white')
-        draw = ImageDraw.Draw(node_img)
-
-        # Draw the header background
-        draw.rectangle([0, 0, 800, header_height], fill=header_bg_color)
-
-        # Try to load a nicer font; fallback to default if not available
+        
+        # Prepare text content
+        text_content = []
+        if scene.description:
+            text_content.append(f"Description: {scene.description}")
+        text_content.append("\n")
+        for dialog in scene.dialogues:
+            text_content.append(f"{dialog.character}: {dialog.text}")
+        
+        # Calculate text height needed
         try:
-            font = ImageFont.truetype("arial.ttf", 28)
+            font = ImageFont.truetype("arial.ttf", 10)
         except Exception:
             font = ImageFont.load_default()
-
-        # Center the scene title text in the header
-        text = scene.name
-        text_height = 28
-        text_width = draw.textlength(text, font)
+        
+        # Calculate text block height
+        line_height = 12  # Give some padding between lines
+        text_block_height = len(text_content) * line_height
+        
+        # Total image height: header + asset grid + text
+        total_height = header_height + asset_grid.height + text_block_height
+        
+        # Create the complete image
+        node_img = Image.new('RGB', (800, total_height), 'white')
+        draw = ImageDraw.Draw(node_img)
+        
+        # Draw header background
+        draw.rectangle([0, 0, 800, header_height], fill=header_bg_color)
+        
+        # Draw title
+        try:
+            title_font = ImageFont.truetype("arial.ttf", 28)
+        except Exception:
+            title_font = ImageFont.load_default()
+        
+        # Center the title
+        text_width = draw.textlength(scene.name, title_font)
         text_x = (800 - text_width) // 2
-        text_y = (header_height - text_height) // 2
-        draw.text((text_x, text_y), text, fill="black", font=font)
-
-        # Paste the asset grid below the header
+        text_y = (header_height - 28) // 2
+        draw.text((text_x, text_y), scene.name, fill="black", font=title_font)
+        
+        # Paste asset grid
         node_img.paste(asset_grid, (0, header_height))
-
-        # Save the composed scene node image to a temporary file
+        
+        # Draw text content
+        current_y = header_height + asset_grid.height
+        for text in text_content:
+            # Word wrap text to fit width
+            words = text.split()
+            lines = []
+            current_line = []
+            current_width = 0
+            
+            for word in words:
+                word_width = draw.textlength(word + " ", font)
+                if current_width + word_width <= 780:  # Leave 10px margin on each side
+                    current_line.append(word)
+                    current_width += word_width
+                else:
+                    lines.append(" ".join(current_line))
+                    current_line = [word]
+                    current_width = word_width
+            if current_line:
+                lines.append(" ".join(current_line))
+            
+            # Draw each wrapped line
+            for line in lines:
+                draw.text((10, current_y), line, fill="black", font=font)
+                current_y += line_height
+        
         tmp_file = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
         node_img.save(tmp_file, format="PNG")
         tmp_file_path = tmp_file.name
         tmp_file.close()
-
+        
         return scene.name, tmp_file_path
+
 
     def build_scene_graph(self) -> Dict[str, List[str]]:
         """Builds a graph representation of scene transitions."""
@@ -154,9 +193,9 @@ class Visualizer:
         scene_graph = self.build_scene_graph()
         scene_map = {scene.name: scene for scene in self.storyboard.scenes}
 
-        root_scenes = self.find_root_scenes(scene_graph)
-        assert len(root_scenes) == 1, "Storyboard must have exactly one root scene"
-        root_scene = root_scenes[0]
+        # root_scenes = self.find_root_scenes(scene_graph)
+        # assert len(root_scenes) == 1, "Storyboard must have exactly one root scene"
+        # root_scene = root_scenes[0]
 
         # Add all scene nodes with the improved image nodes
         for scene_name, scene in scene_map.items():
@@ -195,3 +234,144 @@ class Visualizer:
         # Clean up temporary files if needed
         # pass
         self.output_file.unlink(missing_ok=True)
+
+def example():
+    # Create sample storyboard data compliant with the provided models
+    storyboard = Storyboard(
+        name="Hidden Object Adventure",
+        pitch="A mysterious adventure through hidden locations and intriguing characters.",
+        scenes=[
+            StoryboardScene(
+                name="Bedroom Scene",
+                outgoing_scenes=["Investigation Scene"],
+                description="A dimly lit bedroom with hints of mystery. The room is quiet, with only subtle sounds hinting at hidden secrets.",
+                background=AssetRef(
+                    category="backgrounds",
+                    name="INT_WOODEN_HOME_BEDROOM",
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                ),
+                assets=[
+                    AssetRef(
+                        category="still_characters",
+                        name="crimes_of_passion_asian",
+                        child_name="trystan_female_asian-neutral.png"
+                    ),
+                    AssetRef(
+                        category="items",
+                        name="bondage_key.png",
+                        child_name="door.png"
+                    )
+                ],
+                dialogues=[
+                    SceneDialog(
+                        character="trystan_female_asian-neutral.png",
+                        text="I hear a bang on the door."
+                    )
+                ],
+                narration="The room tells a story of secrets hidden in plain sight."
+            ),
+            StoryboardScene(
+                name="Investigation Scene",
+                outgoing_scenes=["Result 1", "Result 2"],
+                description="Dense vegetation surrounds our hero as he embarks on an unexpected journey.",
+                background=AssetRef(
+                    category="backgrounds",
+                    name="INT_WOODEN_HOME_BEDROOM",
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                ),
+                assets=[
+                    AssetRef(
+                        category="still_characters",
+                        name="crimes_of_passion_asian",
+                        child_name="trystan_female_asian-neutral.png"
+                    ),
+                    AssetRef(
+                        category="items",
+                        name="bondage_key.png",
+                        child_name="door.png"
+                    )
+                ],
+                dialogues=[
+                    SceneDialog(
+                        character="Hero",
+                        text="The forest is getting thicker..."
+                    )
+                ]
+            ),
+            StoryboardScene(
+                name="Result 1",
+                outgoing_scenes=["Magical Clearing"],
+                description="A mysterious cabin appears between the trees, shrouded in mist and intrigue.",
+                background=AssetRef(
+                    category="backgrounds",
+                    name="INT_WOODEN_HOME_BEDROOM",
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                ),
+                assets=[
+                    AssetRef(
+                        category="still_characters",
+                        name="crimes_of_passion_asian",
+                        child_name="trystan_female_asian-neutral.png"
+                    ),
+                    AssetRef(
+                        category="items",
+                        name="bondage_key.png",
+                        child_name="door.png"
+                    )
+                ],
+                dialogues=[
+                    SceneDialog(
+                        character="Witch",
+                        text="Welcome, traveler!"
+                    )
+                ]
+            ),
+            StoryboardScene(
+                name="Result 2",
+                outgoing_scenes=[],  # End scene
+                description="A beautiful clearing filled with magical elements and a sense of wonder.",
+                background=AssetRef(
+                    category="backgrounds",
+                    name="INT_WOODEN_HOME_BEDROOM",
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                ),
+                assets=[
+                    AssetRef(
+                        category="still_characters",
+                        name="crimes_of_passion_asian",
+                        child_name="trystan_female_asian-neutral.png"
+                    ),
+                    AssetRef(
+                        category="items",
+                        name="bondage_key.png",
+                        child_name="door.png"
+                    )
+                ],
+                dialogues=[
+                    SceneDialog(
+                        character="Fairy",
+                        text="You've found our sacred place!"
+                    )
+                ]
+            )
+        ]
+    )
+
+    config = AgentConfiguration(
+        s3_storyboard_bucket="meeya-moodboards"
+    )
+
+    visualizer = Visualizer(storyboard, config)
+    try:
+        url = visualizer.visualize()
+        print(f"Storyboard visualization uploaded successfully!")
+        print(f"View it at: {url}")
+    except Exception as e:
+        print(f"Error generating visualization: {e}")
+        raise
+    finally:
+        visualizer.cleanup()
+
+
+if __name__ == "__main__":
+    example()
