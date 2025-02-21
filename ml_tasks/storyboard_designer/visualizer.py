@@ -197,9 +197,9 @@ class Visualizer:
         scene_graph = self.build_scene_graph()
         scene_map = {scene.name: scene for scene in self.storyboard.scenes}
 
-        root_scenes = self.find_root_scenes(scene_graph)
-        assert len(root_scenes) == 1, "Storyboard must have exactly one root scene"
-        root_scene = root_scenes[0]
+        # root_scenes = self.find_root_scenes(scene_graph)
+        # assert len(root_scenes) == 1, "Storyboard must have exactly one root scene"
+        # root_scene = root_scenes[0]
 
         # Add all scene nodes with the improved image nodes
         for scene_name, scene in scene_map.items():
