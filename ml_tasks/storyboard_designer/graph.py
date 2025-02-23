@@ -25,7 +25,11 @@ from ml_tasks.storyboard_designer.models import (
     StoryboardPlan,
     PendingStoryboardDraft,
     StoryboardDraft,
-    FeasibilityAnalysis, QueryResult, StoryboardDraftScene, RewriteAnalysis, FinalStoryboard,
+    FeasibilityAnalysis,
+    QueryResult,
+    StoryboardDraftScene,
+    RewriteAnalysis,
+    FinalStoryboard,
 )
 from ml_tasks.storyboard_designer.state import InputState, OutputState, State
 from ml_tasks.storyboard_designer.tools import query_assets
@@ -228,24 +232,21 @@ def inlined_storyboard_msg(
 
     def prune_asset(asset: Asset) -> dict:
         # Only include the asset's name and up to the first 10 tags.
-        return {
-            "name": asset.name,
-            "tags": asset.tags[:config.max_tags_kept_per_asset]
-        }
+        return {"name": asset.name, "tags": asset.tags[: config.max_tags_kept_per_asset]}
 
     def prune_asset_group(asset_group: AssetGroup) -> dict:
         # Omit the asset group’s path and tags, round confidence, and prune child assets.
         return {
             "name": asset_group.name,
-            "confidence": round(asset_group.confidence, 2) if asset_group.confidence is not None else None,
-            "children": [prune_asset(child) for child in asset_group.children]
+            "confidence": (
+                round(asset_group.confidence, 2) if asset_group.confidence is not None else None
+            ),
+            "children": [prune_asset(child) for child in asset_group.children],
         }
 
     def prune_query_result(qr: QueryResult) -> dict:
         # Ignore the parent query (and its tags) and only include pruned asset groups.
-        return {
-            "results": [prune_asset_group(ag) for ag in qr.results]
-        }
+        return {"results": [prune_asset_group(ag) for ag in qr.results]}
 
     def prune_scene(scene: StoryboardDraftScene) -> dict:
         return {
@@ -262,13 +263,13 @@ def inlined_storyboard_msg(
         return {
             "name": sb.name,
             "pitch": sb.pitch,
-            "scenes": [prune_scene(scene) for scene in sb.scenes]
+            "scenes": [prune_scene(scene) for scene in sb.scenes],
         }
 
     pruned_storyboard = prune_storyboard(inlined_storyboard)
     logger.info("Pruned storyboard: {}", pruned_storyboard)
     # Serialize to a compact JSON string (minimizes extraneous whitespace)
-    storyboard_json = json.dumps(pruned_storyboard, separators=(',', ':'))
+    storyboard_json = json.dumps(pruned_storyboard, separators=(",", ":"))
     raw_message = AIMessage(content=storyboard_json)
     return format_raw_response(raw_message, style=config.storyboard_message_style)
 
@@ -300,8 +301,10 @@ async def check_feasibility(
         writer({"status": "Storyboard is not feasible."})
     new_msgs.append(format_raw_response(response["raw"], style=config.storyboard_message_style))
 
-    return {"messages": with_msg_phase(new_msgs, kwargs["phase"]),
-            "draft_feasibility": response['parsed']}
+    return {
+        "messages": with_msg_phase(new_msgs, kwargs["phase"]),
+        "draft_feasibility": response["parsed"],
+    }
 
 
 @inject_config(phase=MessagePhase.CHECK_REWRITE, model=AgentConfiguration.planning_model)
@@ -313,12 +316,16 @@ async def check_rewrite(state: State, config: RunnableConfig, writer: StreamWrit
     config = AgentConfiguration.from_runnable_config(config)
     rewrite_prompt = config.prompt_renderer.render(Prompt.CHECK_REWRITE)
 
-    model = load_chat_model(kwargs['model']).with_structured_output(RewriteAnalysis, include_raw=True)
+    model = load_chat_model(kwargs["model"]).with_structured_output(
+        RewriteAnalysis, include_raw=True
+    )
     rewrite_prompt = [HumanMessage(content=rewrite_prompt)]
     message_history = state.get_message_history(concat=rewrite_prompt)
     rewrite_analysis = await model.ainvoke(message_history)
-    new_messages = [format_raw_response(rewrite_analysis['raw'], style=config.storyboard_message_style)]
-
+    new_messages = [
+        format_raw_response(rewrite_analysis["raw"], style=config.storyboard_message_style)
+    ]
+    
     if rewrite_analysis['parsed'].is_feasible:
         writer({"status": "Rewriting storyboard is feasible!"})
     else:
@@ -341,7 +348,7 @@ async def finalize_storyboard(state: State, config: RunnableConfig, writer: Stre
         known_assets=state.known_assets,
     )
 
-    model = load_chat_model(kwargs['model']).with_structured_output(FinalStoryboard)
+    model = load_chat_model(kwargs["model"]).with_structured_output(FinalStoryboard)
     new_messages = [HumanMessage(content=finalize_prompt)]
     message_history = state.get_message_history(concat=new_messages)
     storyboard = await model.ainvoke(message_history)
@@ -363,8 +370,8 @@ async def visualize_storyboard(state: State, config: RunnableConfig, writer: Str
 
 
 async def route_after_feasibility_check(
-    state: State
-) -> Literal['check_rewrite', 'finalize_storyboard']:
+    state: State,
+) -> Literal["check_rewrite", "finalize_storyboard"]:
     """
     Route the graph based on the feasibility check.
     """
@@ -376,9 +383,7 @@ async def route_after_feasibility_check(
     return "finalize_storyboard"
 
 
-async def route_after_rewrite_check(
-    state: State
-) -> Literal['design_pitch', 'finalize_storyboard']:
+async def route_after_rewrite_check(state: State) -> Literal["design_pitch", "finalize_storyboard"]:
     """
     Route the graph based on the rewrite check.
     """

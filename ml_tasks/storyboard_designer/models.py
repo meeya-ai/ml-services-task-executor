@@ -8,7 +8,8 @@ from ml_tasks.shared.models import (
     DraftStoryboardScene,
     SceneDialog,
     AssetRef,
-    DecisionPoint, Storyboard,
+    DecisionPoint,
+    Storyboard,
 )
 
 
@@ -26,7 +27,7 @@ class ChainThoughtModel(BaseModel):
     thoughts: List[str] = Field(
         default_factory=list,
         description="A list of thoughts or planning steps that guide reasoning. This field must be completed before "
-                    "any other fields in the returned JSON.",
+        "any other fields in the returned JSON.",
     )
 
     def add_previous_thoughts(self, previous: "ChainThoughtModel") -> None:
@@ -129,7 +130,7 @@ class StoryboardDraftScene(BaseModel):
     assets: List[QueryResult] = Field(
         default_factory=list,
         description="A list of query results for all required assets in the scene, including all characters,"
-                    " objects, and other necessary elements.",
+        " objects, and other necessary elements.",
     )
     decision_points: List[DecisionPoint] = Field(
         default_factory=list, description="List of decision points in the scene, if any"
@@ -195,15 +196,14 @@ class FeasibilityAnalysis(ChainThoughtModel):
     is_feasible: bool = Field(
         ...,
         description="Check whether the retrieved assets are sufficient for the proposed"
-                    " storyboard, or an adapted version of it.",
+        " storyboard, or an adapted version of it.",
     )
     reasons: List[str] = Field(
         default_factory=list, description="List of reasons why the plan is feasible or not."
     )
 
     category_summaries: List[CategorySummary] = Field(
-        default_factory=list,
-        description="List of summaries for returned assets in each category"
+        default_factory=list, description="List of summaries for returned assets in each category"
     )
 
 
@@ -211,16 +211,23 @@ class RewriteAnalysis(ChainThoughtModel):
     """
     Evaluate the feasibility of coming up with a new compliant storyboard plan using retrieved assets.
     """
+
     name: str = Field(..., description="The name of the storyboard plan.")
-    is_feasible: bool = Field(..., description="Check whether the retrieved assets are sufficient for an adapted"
-                                               " yet compliant version of the current storyboard.")
-    storyboard_plan: Optional[StoryboardPlan] = Field(default=None, description="The new storyboard plan")
+    is_feasible: bool = Field(
+        ...,
+        description="Check whether the retrieved assets are sufficient for an adapted"
+        " yet compliant version of the current storyboard.",
+    )
+    storyboard_plan: Optional[StoryboardPlan] = Field(
+        default=None, description="The new storyboard plan"
+    )
 
 
 class FinalStoryboard(ChainThoughtModel):
     """
     Storyboard with chain of thought.
     """
+
     storyboard: Storyboard = Field(..., description="The final storyboard")
 
 

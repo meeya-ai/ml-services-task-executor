@@ -12,8 +12,14 @@ from langchain_core.messages import BaseMessage, AIMessage
 from langgraph.graph import add_messages
 
 from ml_tasks.shared.models import Storyboard, TemplateName, AssetGroup, AssetQuery
-from ml_tasks.storyboard_designer.models import QueryResult, PendingStoryboardDraft, StoryboardDraft, \
-    FeasibilityAnalysis, RewriteAnalysis, FinalStoryboard
+from ml_tasks.storyboard_designer.models import (
+    QueryResult,
+    PendingStoryboardDraft,
+    StoryboardDraft,
+    FeasibilityAnalysis,
+    RewriteAnalysis,
+    FinalStoryboard,
+)
 
 
 @dataclass(kw_only=True)

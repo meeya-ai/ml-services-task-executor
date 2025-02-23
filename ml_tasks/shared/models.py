@@ -65,16 +65,16 @@ class AssetCategory:
         name="still_characters",
         abbr="SC",
         desc="Static front-facing characters that do not exhibit movement or changes in expression. Ideal for "
-             "supporting characters.",
+        "supporting characters.",
         tag_example="action mystery human male indian medieval antique face_neutral clothing_armor "
-                    "clothing_casual hair_long hair_black",
+        "clothing_casual hair_long hair_black",
     )
 
     MODIFIABLE_CHARACTERS = AssetCategoryTypeWithDesc(
         name="modifiable_characters",
         abbr="MC",
         desc="Dynamic front-facing characters capable of changing facial expressions, clothing, or "
-             "accessories based on pre-set variations.",
+        "accessories based on pre-set variations.",
         tag_example="outfit male face_shocked asian masculine formal business green suit shirt open_collar",
     )
 
@@ -82,7 +82,7 @@ class AssetCategory:
         name="dressup_characters",
         abbr="DC",
         desc="Fully customizable characters designed for dress-up games, starting with a base and allowing the "
-             "addition of various clothing pieces, accessories, and hairstyles.",
+        "addition of various clothing pieces, accessories, and hairstyles.",
         tag_example="face_happy female black casual skirt party hair_long hair_black",
         excluded=[
             TemplateName.DRESS_UP_PAGINATION,
