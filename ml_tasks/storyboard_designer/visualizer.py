@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from ml_tasks.shared.models import Storyboard, StoryboardScene, AssetRef, SceneDialog
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
 
-DATA_PATH = './choices-assets-categorized-v2'
+DATA_PATH = "./choices-assets-categorized-v2"
 
 
 class Visualizer:
@@ -19,18 +19,19 @@ class Visualizer:
         self.storyboard = storyboard
         self.config = config
         self.output_file: pathlib.Path = pathlib.Path(
-            tempfile.NamedTemporaryFile(
-                suffix=".png", delete=False
-            ).name)
+            tempfile.NamedTemporaryFile(suffix=".png", delete=False).name
+        )
 
-    def create_asset_grid(self, scene: StoryboardScene, max_width: int = 800, max_height: int = 600) -> Image.Image:
+    def create_asset_grid(
+        self, scene: StoryboardScene, max_width: int = 800, max_height: int = 600
+    ) -> Image.Image:
         """
         Creates a grid of assets for a given scene with improved aesthetics.
         Assets are displayed in bordered cells with margins for a cleaner look.
         """
         assets = list(scene.get_verified_assets())
         if not assets:
-            return Image.new('RGB', (max_width, 100), 'white')
+            return Image.new("RGB", (max_width, 100), "white")
 
         num_assets = len(assets)
         grid_cols = min(3, num_assets)  # Maximum 3 columns
@@ -45,7 +46,7 @@ class Visualizer:
         grid_width = max_width
         grid_height = (cell_height * grid_rows) + (margin * (grid_rows + 1))
 
-        grid_image = Image.new('RGB', (grid_width, grid_height), 'white')
+        grid_image = Image.new("RGB", (grid_width, grid_height), "white")
         draw = ImageDraw.Draw(grid_image)
 
         for idx, asset in enumerate(assets):
@@ -57,12 +58,12 @@ class Visualizer:
             cell_y = margin + row * (cell_height + margin)
 
             # Load asset image
-            if asset.name.endswith('.png') or asset.name.endswith('.jpg'):
+            if asset.name.endswith(".png") or asset.name.endswith(".jpg"):
                 asset_path = os.path.join(DATA_PATH, asset.category, asset.name)
             else:
                 asset_path = os.path.join(DATA_PATH, asset.category, asset.name, asset.child_name)
             img = Image.open(asset_path)
-            img = img.convert('RGB')
+            img = img.convert("RGB")
 
             # Resize the asset to fit within the cell (leaving some padding)
             padding = 10
@@ -78,7 +79,7 @@ class Visualizer:
             draw.rectangle(
                 [cell_x, cell_y, cell_x + cell_width, cell_y + cell_height],
                 outline=border_color,
-                width=2
+                width=2,
             )
 
         return grid_image
@@ -88,10 +89,10 @@ class Visualizer:
         # Header configuration
         header_height = 60
         header_bg_color = (173, 216, 230)  # Light blue
-        
+
         # Generate the asset grid first
         asset_grid = self.create_asset_grid(scene)
-        
+
         # Prepare text content
         text_content = []
         if scene.description:
@@ -99,42 +100,42 @@ class Visualizer:
         text_content.append("\n")
         for dialog in scene.dialogues:
             text_content.append(f"{dialog.character}: {dialog.text}")
-        
+
         # Calculate text height needed
         try:
             font = ImageFont.truetype("arial.ttf", 10)
         except Exception:
             font = ImageFont.load_default()
-        
+
         # Calculate text block height
         line_height = 12  # Give some padding between lines
         text_block_height = len(text_content) * line_height
-        
+
         # Total image height: header + asset grid + text
         total_height = header_height + asset_grid.height + text_block_height
-        
+
         # Create the complete image
-        node_img = Image.new('RGB', (800, total_height), 'white')
+        node_img = Image.new("RGB", (800, total_height), "white")
         draw = ImageDraw.Draw(node_img)
-        
+
         # Draw header background
         draw.rectangle([0, 0, 800, header_height], fill=header_bg_color)
-        
+
         # Draw title
         try:
             title_font = ImageFont.truetype("arial.ttf", 28)
         except Exception:
             title_font = ImageFont.load_default()
-        
+
         # Center the title
         text_width = draw.textlength(scene.name, title_font)
         text_x = (800 - text_width) // 2
         text_y = (header_height - 28) // 2
         draw.text((text_x, text_y), scene.name, fill="black", font=title_font)
-        
+
         # Paste asset grid
         node_img.paste(asset_grid, (0, header_height))
-        
+
         # Draw text content
         current_y = header_height + asset_grid.height
         for text in text_content:
@@ -143,7 +144,7 @@ class Visualizer:
             lines = []
             current_line = []
             current_width = 0
-            
+
             for word in words:
                 word_width = draw.textlength(word + " ", font)
                 if current_width + word_width <= 780:  # Leave 10px margin on each side
@@ -155,19 +156,18 @@ class Visualizer:
                     current_width = word_width
             if current_line:
                 lines.append(" ".join(current_line))
-            
+
             # Draw each wrapped line
             for line in lines:
                 draw.text((10, current_y), line, fill="black", font=font)
                 current_y += line_height
-        
+
         tmp_file = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
         node_img.save(tmp_file, format="PNG")
         tmp_file_path = tmp_file.name
         tmp_file.close()
-        
-        return scene.name, tmp_file_path
 
+        return scene.name, tmp_file_path
 
     def build_scene_graph(self) -> Dict[str, List[str]]:
         """Builds a graph representation of scene transitions."""
@@ -186,8 +186,8 @@ class Visualizer:
 
     def visualize(self) -> str:
         """Creates a visualization of the storyboard and returns the uploaded URL."""
-        dot = graphviz.Digraph(comment=f'Storyboard: {self.storyboard.name}')
-        dot.attr(rankdir='LR')
+        dot = graphviz.Digraph(comment=f"Storyboard: {self.storyboard.name}")
+        dot.attr(rankdir="LR")
 
         # Create scene nodes and edges
         scene_graph = self.build_scene_graph()
@@ -196,15 +196,15 @@ class Visualizer:
         root_scenes = self.find_root_scenes(scene_graph)
 
         if len(root_scenes) > 1:
-            dot.attr('node', shape='none', width='0', height='0')
-            dot.node('root', '')
-            
+            dot.attr("node", shape="none", width="0", height="0")
+            dot.node("root", "")
+
             # Add invisible edges from root to all root scenes
             for root_scene in root_scenes:
-                dot.edge('root', root_scene, style='invis')
-        
-        dot.attr('node', shape='box')  
-        
+                dot.edge("root", root_scene, style="invis")
+
+        dot.attr("node", shape="box")
+
         for scene_name, scene in scene_map.items():
             node_name, node_image = self.create_scene_node(scene)
             dot.node(node_name, "", image=node_image)
@@ -215,7 +215,7 @@ class Visualizer:
                 dot.edge(scene_name, target)
 
         # Save the graph to a temporary file
-        dot.render(str(self.output_file.with_suffix('')), format='png', cleanup=True)
+        dot.render(str(self.output_file.with_suffix("")), format="png", cleanup=True)
 
         # Upload the image and return its URL
         url = self.upload_image()
@@ -232,15 +232,18 @@ class Visualizer:
             str(self.output_file.absolute()),
             self.config.s3_storyboard_bucket,
             f"uploads/{run_id}.png",
-            )
+        )
 
-        uploaded_url = f"https://{self.config.s3_storyboard_bucket}.s3.amazonaws.com/uploads/{run_id}.png"
+        uploaded_url = (
+            f"https://{self.config.s3_storyboard_bucket}.s3.amazonaws.com/uploads/{run_id}.png"
+        )
         return uploaded_url
 
     def cleanup(self):
         # Clean up temporary files if needed
         # pass
         self.output_file.unlink(missing_ok=True)
+
 
 def example():
     # Create sample storyboard data compliant with the provided models
@@ -255,27 +258,23 @@ def example():
                 background=AssetRef(
                     category="backgrounds",
                     name="INT_WOODEN_HOME_BEDROOM",
-                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg",
                 ),
                 assets=[
                     AssetRef(
                         category="still_characters",
                         name="crimes_of_passion_asian",
-                        child_name="trystan_female_asian-neutral.png"
+                        child_name="trystan_female_asian-neutral.png",
                     ),
-                    AssetRef(
-                        category="items",
-                        name="bondage_key.png",
-                        child_name="door.png"
-                    )
+                    AssetRef(category="items", name="bondage_key.png", child_name="door.png"),
                 ],
                 dialogues=[
                     SceneDialog(
                         character="trystan_female_asian-neutral.png",
-                        text="I hear a bang on the door."
+                        text="I hear a bang on the door.",
                     )
                 ],
-                narration="The room tells a story of secrets hidden in plain sight."
+                narration="The room tells a story of secrets hidden in plain sight.",
             ),
             StoryboardScene(
                 name="Bedroom Scene 2",
@@ -284,27 +283,23 @@ def example():
                 background=AssetRef(
                     category="backgrounds",
                     name="INT_WOODEN_HOME_BEDROOM",
-                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg",
                 ),
                 assets=[
                     AssetRef(
                         category="still_characters",
                         name="crimes_of_passion_asian",
-                        child_name="trystan_female_asian-neutral.png"
+                        child_name="trystan_female_asian-neutral.png",
                     ),
-                    AssetRef(
-                        category="items",
-                        name="bondage_key.png",
-                        child_name="door.png"
-                    )
+                    AssetRef(category="items", name="bondage_key.png", child_name="door.png"),
                 ],
                 dialogues=[
                     SceneDialog(
                         character="trystan_female_asian-neutral.png",
-                        text="I hear a bang on the door."
+                        text="I hear a bang on the door.",
                     )
                 ],
-                narration="The room tells a story of secrets hidden in plain sight."
+                narration="The room tells a story of secrets hidden in plain sight.",
             ),
             StoryboardScene(
                 name="Investigation Scene",
@@ -313,26 +308,17 @@ def example():
                 background=AssetRef(
                     category="backgrounds",
                     name="INT_WOODEN_HOME_BEDROOM",
-                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg",
                 ),
                 assets=[
                     AssetRef(
                         category="still_characters",
                         name="crimes_of_passion_asian",
-                        child_name="trystan_female_asian-neutral.png"
+                        child_name="trystan_female_asian-neutral.png",
                     ),
-                    AssetRef(
-                        category="items",
-                        name="bondage_key.png",
-                        child_name="door.png"
-                    )
+                    AssetRef(category="items", name="bondage_key.png", child_name="door.png"),
                 ],
-                dialogues=[
-                    SceneDialog(
-                        character="Hero",
-                        text="The forest is getting thicker..."
-                    )
-                ]
+                dialogues=[SceneDialog(character="Hero", text="The forest is getting thicker...")],
             ),
             StoryboardScene(
                 name="Result 1",
@@ -341,26 +327,17 @@ def example():
                 background=AssetRef(
                     category="backgrounds",
                     name="INT_WOODEN_HOME_BEDROOM",
-                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg",
                 ),
                 assets=[
                     AssetRef(
                         category="still_characters",
                         name="crimes_of_passion_asian",
-                        child_name="trystan_female_asian-neutral.png"
+                        child_name="trystan_female_asian-neutral.png",
                     ),
-                    AssetRef(
-                        category="items",
-                        name="bondage_key.png",
-                        child_name="door.png"
-                    )
+                    AssetRef(category="items", name="bondage_key.png", child_name="door.png"),
                 ],
-                dialogues=[
-                    SceneDialog(
-                        character="Witch",
-                        text="Welcome, traveler!"
-                    )
-                ]
+                dialogues=[SceneDialog(character="Witch", text="Welcome, traveler!")],
             ),
             StoryboardScene(
                 name="Result 2",
@@ -369,33 +346,22 @@ def example():
                 background=AssetRef(
                     category="backgrounds",
                     name="INT_WOODEN_HOME_BEDROOM",
-                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg",
                 ),
                 assets=[
                     AssetRef(
                         category="still_characters",
                         name="crimes_of_passion_asian",
-                        child_name="trystan_female_asian-neutral.png"
+                        child_name="trystan_female_asian-neutral.png",
                     ),
-                    AssetRef(
-                        category="items",
-                        name="bondage_key.png",
-                        child_name="door.png"
-                    )
+                    AssetRef(category="items", name="bondage_key.png", child_name="door.png"),
                 ],
-                dialogues=[
-                    SceneDialog(
-                        character="Fairy",
-                        text="You've found our sacred place!"
-                    )
-                ]
-            )
-        ]
+                dialogues=[SceneDialog(character="Fairy", text="You've found our sacred place!")],
+            ),
+        ],
     )
 
-    config = AgentConfiguration(
-        s3_storyboard_bucket="meeya-moodboards"
-    )
+    config = AgentConfiguration(s3_storyboard_bucket="meeya-moodboards")
 
     visualizer = Visualizer(storyboard, config)
     try:
