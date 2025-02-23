@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 from ml_tasks.shared.models import Storyboard, StoryboardScene, AssetRef, SceneDialog
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
 
+
 DATA_PATH = "./choices-assets-categorized-v2"
 
 
