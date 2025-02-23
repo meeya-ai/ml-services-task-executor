@@ -278,6 +278,35 @@ def example():
                 narration="The room tells a story of secrets hidden in plain sight."
             ),
             StoryboardScene(
+                name="Bedroom Scene 2",
+                outgoing_scenes=["Investigation Scene"],
+                description="A dimly lit bedroom with hints of mystery. The room is quiet, with only subtle sounds hinting at hidden secrets.",
+                background=AssetRef(
+                    category="backgrounds",
+                    name="INT_WOODEN_HOME_BEDROOM",
+                    child_name="INT_WOODEN_HOME_BEDROOM_NIGHT.jpg"
+                ),
+                assets=[
+                    AssetRef(
+                        category="still_characters",
+                        name="crimes_of_passion_asian",
+                        child_name="trystan_female_asian-neutral.png"
+                    ),
+                    AssetRef(
+                        category="items",
+                        name="bondage_key.png",
+                        child_name="door.png"
+                    )
+                ],
+                dialogues=[
+                    SceneDialog(
+                        character="trystan_female_asian-neutral.png",
+                        text="I hear a bang on the door."
+                    )
+                ],
+                narration="The room tells a story of secrets hidden in plain sight."
+            ),
+            StoryboardScene(
                 name="Investigation Scene",
                 outgoing_scenes=["Result 1", "Result 2"],
                 description="Dense vegetation surrounds our hero as he embarks on an unexpected journey.",
@@ -307,7 +336,7 @@ def example():
             ),
             StoryboardScene(
                 name="Result 1",
-                outgoing_scenes=["Magical Clearing"],
+                outgoing_scenes=["Result 2"],
                 description="A mysterious cabin appears between the trees, shrouded in mist and intrigue.",
                 background=AssetRef(
                     category="backgrounds",
@@ -335,7 +364,7 @@ def example():
             ),
             StoryboardScene(
                 name="Result 2",
-                outgoing_scenes=[],  # End scene
+                outgoing_scenes=[],
                 description="A beautiful clearing filled with magical elements and a sense of wonder.",
                 background=AssetRef(
                     category="backgrounds",
