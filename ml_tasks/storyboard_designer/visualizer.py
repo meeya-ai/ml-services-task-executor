@@ -12,9 +12,6 @@ from ml_tasks.shared.models import Storyboard, StoryboardScene, AssetRef, SceneD
 from ml_tasks.storyboard_designer.configuration import AgentConfiguration
 
 
-DATA_PATH = "./choices-assets-categorized-v2"
-
-
 class Visualizer:
     def __init__(self, storyboard: Storyboard, config: AgentConfiguration):
         self.storyboard = storyboard
@@ -22,6 +19,7 @@ class Visualizer:
         self.output_file: pathlib.Path = pathlib.Path(
             tempfile.NamedTemporaryFile(suffix=".png", delete=False).name
         )
+        self.client = boto3.client("s3")
 
     def create_asset_grid(
         self, scene: StoryboardScene, max_width: int = 800, max_height: int = 600
@@ -60,11 +58,21 @@ class Visualizer:
 
             # Load asset image
             if asset.name.endswith(".png") or asset.name.endswith(".jpg"):
-                asset_path = os.path.join(DATA_PATH, asset.category, asset.name)
+                key = os.path.join(asset.category, asset.name)
             else:
-                asset_path = os.path.join(DATA_PATH, asset.category, asset.name, asset.child_name)
+                key = os.path.join(asset.category, asset.name, asset.child_name)
+            suffix = "." + key.split(".")[-1]
+            # download asset from s3
+            bucket_name = self.config.s3_asset_bucket
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp_file:
+                asset_path = tmp_file.name
+                print(f"s3://{bucket_name}/{key}")
+                self.client.download_file(bucket_name, key, asset_path)
+
+            # Open the image after the file is closed to avoid issues on Windows
             img = Image.open(asset_path)
             img = img.convert("RGB")
+            os.unlink(asset_path)
 
             # Resize the asset to fit within the cell (leaving some padding)
             padding = 10
@@ -228,8 +236,7 @@ class Visualizer:
         Uploads the generated image to S3 as a public object.
         """
         run_id = str(uuid.uuid4().hex)
-        s3_client = boto3.client("s3")
-        s3_client.upload_file(
+        self.client.upload_file(
             str(self.output_file.absolute()),
             self.config.s3_storyboard_bucket,
             f"uploads/{run_id}.png",
