@@ -69,7 +69,7 @@ class AgentConfiguration(BaseConfiguration):
 
     # Storyboard
     s3_storyboard_bucket: str = field(
-        default="meeya-moodboards",
+        default="storyboard-designer",
         metadata={"description": "The S3 bucket to store the storyboard in"},
     )
 
