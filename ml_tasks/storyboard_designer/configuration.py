@@ -64,9 +64,7 @@ class AgentConfiguration(BaseConfiguration):
 
     max_tags_kept_per_asset: int = field(
         default=8,
-        metadata={
-            "description": "The maximum number of tags to use for each asset"
-        },
+        metadata={"description": "The maximum number of tags to use for each asset"},
     )
 
     # Storyboard
