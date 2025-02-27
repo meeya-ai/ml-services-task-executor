@@ -69,7 +69,7 @@ class AgentConfiguration(BaseConfiguration):
 
     # Storyboard
     s3_storyboard_bucket: str = field(
-        default=os.environ.get("S3_MOODBOARD_BUCKET", "s3://meeya-moodboards"),
+        default=os.environ.get("S3_MOODBOARD_BUCKET", "meeya-moodboards"),
         metadata={"description": "The S3 bucket to store the storyboard in"},
     )
 
