@@ -7,7 +7,7 @@ from typing import Literal
 
 from ml_tasks.shared.configuration import BaseConfiguration, LLMType
 from ml_tasks.storyboard_designer.file_retrievers import TemplateManager, JinjaRenderer
-
+import os
 
 @dataclass(kw_only=True)
 class AgentConfiguration(BaseConfiguration):
@@ -69,12 +69,12 @@ class AgentConfiguration(BaseConfiguration):
 
     # Storyboard
     s3_storyboard_bucket: str = field(
-        default="storyboard-designer",
+        default=os.environ.get("S3_MOODBOARD_BUCKET", "s3://meeya-moodboards"),
         metadata={"description": "The S3 bucket to store the storyboard in"},
     )
 
     s3_assets_dir: str = field(
-        default="meeya-choices-assets-clean",
+        default=os.environ.get("S3_ASSETS_BUCKET", "meeya-choices-assets-clean"),
         metadata={"description": "The S3 directory to pull assets from"},
     )
 

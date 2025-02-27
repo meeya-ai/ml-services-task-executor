@@ -45,6 +45,7 @@ pydantic = "2.9.2"
 rich = "^13.9.4"
 ruamel-yaml = "^0.18.10"
 graphviz = "^0.20.3"
+beautifulsoup4 = "^4.13.3"
 
 [tool.poetry.extras]
 test = [

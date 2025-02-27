@@ -401,7 +401,7 @@ async def finalize_storyboard(state: State, config: RunnableConfig, writer: Stre
             "Pitch": storyboard.storyboard.pitch,
         })
         events.send_multi_field("Thought", storyboard.thoughts)
-        events.send_artifact("Final Storyboard", storyboard.storyboard.dict())
+        events.send_artifact_as_yaml("Final Storyboard", storyboard.storyboard.dict())
         return {
             "storyboard": storyboard.storyboard,
         }
