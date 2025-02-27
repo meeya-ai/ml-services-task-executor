@@ -73,6 +73,11 @@ class AgentConfiguration(BaseConfiguration):
         metadata={"description": "The S3 bucket to store the storyboard in"},
     )
 
+    s3_assets_dir: str = field(
+        default="meeya-choices-assets-clean",
+        metadata={"description": "The S3 directory to pull assets from"},
+    )
+
     @property
     def template_manager(self):
         return TemplateManager(self)
