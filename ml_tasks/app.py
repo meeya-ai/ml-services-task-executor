@@ -1,19 +1,27 @@
 from fastapi import FastAPI, Request
+from starlette.middleware.base import BaseHTTPMiddleware
 
-from fastapi.middleware.cors import CORSMiddleware
-
-# Add CORS support for frontend integration
 app = FastAPI()
 
-origins = [
-    "https://app.dev.meeya.ai",
-    "http://localhost:3000"
-]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+class CORSMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+
+        # Add CORS headers
+        #todo fix me
+        response.headers['Access-Control-Allow-Origin'] = '*'  # Allow all origins
+        response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS, PATCH'
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Requested-With'
+        response.headers['Access-Control-Allow-Credentials'] = 'true'
+
+        # Handle preflight requests
+        if request.method == 'OPTIONS':
+            # For preflight requests, no need to process further
+            return response
+
+        return response
+
+
+# Add the middleware to the app
+app.add_middleware(CORSMiddleware)
