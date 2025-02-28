@@ -24,7 +24,7 @@ class Visualizer:
 
     placeholder_url = "https://placehold.co/600x400"
 
-    def __init__(self, storyboard, config, debug_mode=True):
+    def __init__(self, storyboard, config, debug_mode=False):
         self.storyboard = storyboard
         self.config = config
         self.debug_mode = debug_mode
@@ -661,7 +661,7 @@ def example():
         s3_assets_dir="meeya-choices-assets-clean"
     )
 
-    visualizer = HTMLVisualizer(storyboard, config, debug_mode=False)
+    visualizer = Visualizer(storyboard, config, debug_mode=False)
     try:
         url = visualizer.visualize()
         print("Storyboard visualization uploaded successfully!")
